@@ -1,104 +1,182 @@
-# Hourfall — v0.4 early access build
+<div align="center">
 
-*Run the sand. Turn the glass.*
+<img src="docs/title.jpg" alt="Hourfall title screen" width="820">
 
-A storybook side-scrolling rhythm runner built from the Hourfall GDD (v0.2). You run on the beat through hand-inked clockwork Wards, jump, slide and **Flip** between golden **Sand-Time** and teal **Water-Time**, ring your tuning-fork **Chime**, collect Hour-Stones and wake the sleeping Wardens to mend the cracked Great Dial of Orrerra.
+# Hourfall
 
-Everything you see and hear is generated in code: the art is procedural SVG (ink + wash) turned into textures at load, and the music is a procedural WebAudio score that follows the 12-bar Hour.
+**Run the sand. Turn the glass.**
 
-## What's in this build
+A storybook rhythm runner for Android and the web. Race through a broken clockwork world,
+flip between golden Sand-Time and teal Water-Time on the beat, and wake the giant Wardens
+to set the Great Dial of Orrerra ticking again.
 
-**Maps**
-- **World map of Orrerra**: the whole continent around the Great Dial, with all seven Wards, rivers of Glasswater, biome scenery between Wards, sea and coast. Drag to pan; pinch, scroll or the +/− buttons to zoom; ◎ shows the whole map. Tap a Ward and the walking Wayhouse travels there.
-- **A chapter map per Ward** (Chimewind Dunes, Mainspring Marsh, Drylow Seabed): the whole chapter on one screen, 12 quest stops along a winding path through named landmarks, the Wayhouse at the trailhead and the Warden's rest at the end.
-- **The chart heals as you play**: every 3 Hour-Stones redraws the chapter map: water trickles back (3), flowers and birds return (6), people come home (9), the Ward is mended with bunting and a bright Warden glow (12).
-- Wards 4 to 7 are on the world map as "coming in a later season", per the GDD roadmap.
+[![Android APK](https://github.com/mayazad/hourfall/actions/workflows/android.yml/badge.svg)](https://github.com/mayazad/hourfall/actions/workflows/android.yml)
+[![Latest release](https://img.shields.io/github/v/release/mayazad/hourfall?label=release&color=3FD6C9)](https://github.com/mayazad/hourfall/releases/latest)
+![Phaser](https://img.shields.io/badge/Phaser-3.90-8E44AD)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)
 
-**Play**
-- 3 playable Wards, each with its own Sand-Time and Water-Time level art, hazards, tempo and music.
-- 36 quests (12 per Ward) with three Marks each (Complete, Craft, Mastery), gating, Hour-Stone rewards and character unlocks.
-- The Wake: a three-phase Warden encounter (Stampede → Inside the Chime, held in Water-Time → Retune, answering the heart-bell on the beat).
-- The Long Day (endless, Hour Gates with boons, Warden crossings, the Standstill from Day 2), Wander (relaxed) and the Daily Alignment (same seed for everyone each day, moon modifiers).
-- Wind Back, Perfect Flips, Resonance multiplier, Glimpse lens, collectibles (Echo Shells, Stills, Pearls).
+[**Download the APK**](https://github.com/mayazad/hourfall/releases/latest/download/Hourfall.apk) ·
+[**Play in the browser**](https://mayazad.github.io/hourfall/) ·
+[Releases](https://github.com/mayazad/hourfall/releases)
 
-**The Wayhouse (hub)**
-- Hearth: character select and each character's 12-node Dial (Mastery rank + Timesand).
-- Pocket Orrery: each Ward's restoration at a glance.
-- Shell Rack & Almanac: Echo Shells per Ward, Shell Song playback, run stats.
-- Workbench: equip 2 Relics, equip and craft Tunings with Cogs.
-- Settings: music, effects, assist mode, beat ring, reduce motion, haptics, fullscreen, reset.
+</div>
 
-Progress saves in the browser (localStorage) or in the app's WebView storage.
+---
+
+## Install on Android
+
+1. On your phone, open **[Hourfall.apk](https://github.com/mayazad/hourfall/releases/latest/download/Hourfall.apk)**.
+2. When Android asks, allow your browser to install unknown apps.
+3. Open **Hourfall** and turn the phone sideways.
+
+Each push to `main` builds a fresh APK, and new builds install over old ones without losing progress.
+
+## Screenshots
+
+| Chimewind Dunes | Mainspring Marsh | Drylow Seabed |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/chimewind.jpg" width="280" alt="Chimewind Dunes in Sand-Time"> | <img src="docs/screenshots/marsh.jpg" width="280" alt="Mainspring Marsh in Water-Time"> | <img src="docs/screenshots/drylow.jpg" width="280" alt="Drylow Seabed in Water-Time"> |
+
+Every Ward has two states. Flip the glass and the same stretch of land changes around you:
+
+| Sand-Time | Water-Time |
+|:---:|:---:|
+| <img src="docs/screenshots/marsh-sand-time.jpg" width="420" alt="Marsh in Sand-Time"> | <img src="docs/screenshots/chimewind-water-time.jpg" width="420" alt="Chimewind in Water-Time"> |
+
+## The game
+
+**The run**
+- Jump, slide and **Flip** between Sand-Time and Water-Time, timed to a score that follows the 12-bar Hour.
+- Perfect Flips, a Resonance multiplier and lines of Timesand motes to chain.
+- Your tuning-fork **Chime** clears hazards; each character's Chime works differently.
+- Hour Gates with boons, Warden crossings and, from Day 2, the Standstill.
+
+**The world**
+- A pannable, zoomable map of Orrerra: seven Wards around the cracked Great Dial (three playable today).
+- A chapter map for each Ward with 12 quests, three Marks each, and a Wake against its Warden.
+- Chapter maps heal as you collect Hour-Stones: water returns, then life, then people.
+- Modes: Quests, The Long Day (endless), Wander (relaxed) and a Daily Alignment shared by everyone.
+
+**The Wayhouse**
+- Hearth: pick a runner and unlock their 12-node Dial.
+- Pocket Orrery, Shell Rack & Almanac, a Workbench for Relics and Tunings, and accessibility settings.
+
+## Characters
+
+| Kairo | Sable |
+|:---:|:---:|
+| <img src="docs/kairo-run.gif" width="150" alt="Kairo running"> | <img src="docs/sable-run.gif" width="150" alt="Sable running"> |
+| **All-rounder.** Chime *Hush* slows time to half speed for 3 s. Wide pickup magnet. | **Speed and score.** Chime *Surf* rides her Dunecutter board for 4 s, faster and untouchable. |
+
+The in-game sprites are rendered from the same drawings as the character model sheets (see [Art pipeline](#art-pipeline)).
 
 ## Controls
 
 | Action | Touch | Keyboard |
 |---|---|---|
-| Jump (hold for higher) | tap the left side | Space / ↑ / W |
-| Slide | swipe down on the left side | ↓ / S |
-| Flip Sand ⇄ Water | hourglass button | F / Shift / X |
-| Chime | tuning-fork button or swipe up on the right side | C / E / Z |
-| Pause | ⏸ | P / Esc |
+| Jump (hold to go higher) | Tap the left half | `Space` `↑` `W` |
+| Slide | Swipe down on the left half | `↓` `S` |
+| Flip Sand ⇄ Water | Hourglass button | `F` `Shift` `X` |
+| Chime | Fork button, or swipe up on the right half | `C` `E` `Z` |
+| Pause | Pause button, or the Android back button | `P` `Esc` |
 
-## Run it
+## Getting started
 
-Requires Node 22 or newer.
+**Requirements:** Node.js 22+ and npm.
+
+```bash
+git clone https://github.com/mayazad/hourfall.git
+cd hourfall
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Type-check and build a self-contained web build into `dist/` |
+| `npm run preview` | Serve `dist/` locally |
+| `npm run typecheck` | Run the TypeScript compiler only |
+| `npm run android:sync` | Build the web game and copy it into the Android project |
+| `npm run android:open` | Open the Android project in Android Studio |
+
+## Building for Android
+
+The Capacitor project lives in [`android/`](android) (app id `com.hourfall.game`, landscape, full screen).
+
+**With GitHub Actions (no setup):** push to `main`. The [Android APK workflow](.github/workflows/android.yml) builds the APK and publishes it as the latest release.
+
+**Locally:** you need Android Studio with the Android SDK and JDK 21.
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+npm run android:sync
+npm run android:open      # then Run ▶, or Build › Generate Signed Bundle / APK
 ```
 
-## Build
-
-```bash
-npm run build            # dist/  — fully self-contained (Phaser + fonts bundled). Upload to itch.io or any static host.
-npm run build:artifact   # dist-artifact/ — small build that loads Phaser and the fonts from public CDNs
-npm run preview          # serve dist/ locally
-```
-
-`dist/` is also an installable web app (manifest, icons, offline service worker) when served over https.
-
-## Android (Capacitor)
-
-The Android project is already generated in `android/` (app id `com.hourfall.game`, landscape, full-screen, Hourfall icon and splash).
-
-```bash
-npm install              # once: the Android project uses the Capacitor library from node_modules
-npm run android:sync     # rebuild the web game and copy it into android/
-npm run android:open     # open in Android Studio, then Run ▶ or Build > Generate Signed Bundle
-```
-
-You need Android Studio (with an SDK and JDK 21) on your computer. To start from scratch instead: delete `android/` and run `npm run android:add`.
-
-Note: `npm audit` reports a `tar` advisory inside the Capacitor CLI. It is a build-time tool only and is not part of the game or the app.
-
-## Test URLs (dev server)
-
-| URL | Opens |
-|---|---|
-| `/?map` | world map |
-| `/?scene=WardMap&ward=marsh` | a Ward's chapter map |
-| `/?scene=Wayhouse&room=Workbench` | a Wayhouse room |
-| `/?run=drylow` | The Long Day in a Ward (`&auto` = autopilot) |
-| `/?quest=chimewind_12&auto` | a quest, here the Wake, on autopilot |
-| `/?gallery` | art gallery of every generated texture |
-| add `&richsave` | loads a mid-game save so locked screens can be checked (replaces your save) |
-| add `&steps=3` | fixed-step test mode for slow headless browsers |
-
-## Project layout
+## Project structure
 
 ```
 src/
-  config.ts            tuning constants (GDD numbers), palette, fonts
-  main.ts              Phaser game setup
-  art/                 procedural SVG art: wards, objects, characters, Wardens, world + chapter maps
-  audio/music.ts       procedural music (stems per Hour, bell bar, Water-Time harmony) and sound effects
-  data/                wards, quests, characters, boons, level chunks
-  game/                player rig, world/entities, Director (chunk selection), HUD
-  scenes/              Boot, Title (+ prologue), WorldMap, WardMap, Wayhouse, Run, Gallery
-  systems/             save, seeded RNG, moons (daily modifiers)
-  ui/ui.ts             buttons, panels, top bar, transitions
-public/                icons, web manifest, service worker
-android/               Capacitor Android project
+├── art/        Procedural SVG art: Wards, props, maps, Wardens, scenery
+├── audio/      Procedural music (stems per Hour, bell bar, Water-Time harmony) and sound effects
+├── data/       Wards, quests, characters, boons and level chunks
+├── game/       Player, world entities, terrain, chunk Director, HUD
+├── scenes/     Boot, Title, World map, Ward map, Wayhouse, Run
+├── systems/    Save data, seeded RNG, daily moons
+└── ui/         Buttons, panels and transitions
+public/chars/   Character sprite atlases and portraits
+tools/sprites/  Scripts that render the sprite atlases from the model sheets
+android/        Capacitor Android project
 ```
+
+## Art pipeline
+
+Almost everything on screen is generated in code. Backgrounds, props and maps are SVG drawn
+at load time and turned into textures, in an ink-and-watercolour style. The music is synthesised
+with the Web Audio API and follows the game's beat clock.
+
+The characters are the exception. Their model-sheet drawings are split into jointed parts, posed
+frame by frame, and rendered into sprite atlases:
+
+```bash
+pip install playwright pillow && python -m playwright install chromium
+python tools/sprites/render.py          # writes public/chars/*.webp, *.json and portraits
+```
+
+## Debug URLs
+
+<details>
+<summary>Jump straight to a scene while developing</summary>
+
+| URL | Opens |
+|---|---|
+| `/?map` | World map |
+| `/?scene=WardMap&ward=marsh` | A Ward's chapter map |
+| `/?scene=Wayhouse&room=Workbench` | A Wayhouse room |
+| `/?run=drylow` | The Long Day in a Ward |
+| `/?quest=chimewind_12` | A quest (this one is the Wake) |
+| `/?gallery` | Every generated texture |
+| `&auto` | Autopilot |
+| `&richsave` | Load a mid-game save (replaces yours) |
+
+</details>
+
+## Roadmap
+
+- [x] Three playable Wards with Sand-Time and Water-Time levels
+- [x] World map, chapter maps and the Wayhouse hub
+- [x] Sheet-accurate animated Kairo and Sable
+- [x] Android build on every push
+- [ ] Model sheets and animation for Brann and Moth
+- [ ] Wards 4–7: Pendulum Reach, Stillfrost, Lantern Deep and Hollow Noon
+- [ ] Cloud saves and a shared Daily Alignment leaderboard
+- [ ] Signed release build for Google Play
+
+## License
+
+© 2026 mayazad. All rights reserved.
