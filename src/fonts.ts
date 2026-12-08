@@ -1,4 +1,4 @@
-// Bundled fonts for the offline builds (Android app, self-hosting). The web artifact loads the same faces from Google Fonts.
+// Bundled fonts for the offline builds (Android app, self-hosting). The CDN build loads the same faces from Google Fonts.
 import '@fontsource/fraunces/latin-400.css';
 import '@fontsource/fraunces/latin-600.css';
 import '@fontsource/fraunces/latin-700.css';

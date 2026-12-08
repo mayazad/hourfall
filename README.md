@@ -99,6 +99,7 @@ Then open http://localhost:5173.
 |---|---|
 | `npm run dev` | Start the dev server with hot reload |
 | `npm run build` | Type-check and build a self-contained web build into `dist/` |
+| `npm run build:cdn` | Smaller web build into `dist-cdn/` that loads Phaser and the fonts from public CDNs |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run typecheck` | Run the TypeScript compiler only |
 | `npm run android:sync` | Build the web game and copy it into the Android project |
