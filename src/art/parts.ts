@@ -117,15 +117,20 @@ export function stiltHouse(x: number, base: number, s0: number, t: Tone, lit: bo
 }
 
 export function springCoil(x: number, base: number, h: number, t: Tone, rusty: boolean): string {
-  let d = `M${f(x)},${base}`;
-  const n = 7, w = h * 0.22;
+  // a proper coil spring seen from the side: back half of each turn darker, front half bright, caps top and bottom
+  const n = Math.max(5, Math.round(h / 26)), w = Math.max(14, h * 0.16), pitch = (h - 16) / n;
+  const metal = rusty ? '#9A5A34' : t.acc || '#D4A23F', dark = rusty ? '#6E3E24' : '#9C7228', lite = rusty ? '#C08058' : '#F4D58E';
+  let back = '', front = '';
   for (let i = 0; i < n; i++) {
-    const y = base - (h * (i + 0.5)) / n;
-    d += ` Q${f(x + (i % 2 ? -w : w))},${f(y)} ${f(x)},${f(base - (h * (i + 1)) / n)}`;
+    const y0 = base - 8 - i * pitch, y1 = y0 - pitch / 2, y2 = y0 - pitch;
+    back += `M${f(x + w)},${f(y1)} Q${f(x)},${f(y1 - pitch * 0.45)} ${f(x - w)},${f(y2)} `;
+    front += `M${f(x - w)},${f(y0)} Q${f(x)},${f(y0 + pitch * 0.45)} ${f(x + w)},${f(y1)} `;
   }
-  let s = L(d, INK, 7);
-  s += L(d, rusty ? '#9A5A34' : t.acc || '#D4A23F', 4);
-  s += Ci(x, base - h, h * 0.06, t.hi, INK, 1.6);
+  let s = L(back, INK, 7) + L(back, dark, 4);
+  s += L(front, INK, 8) + L(front, metal, 5) + L(front, lite, 1.6, 0.8);
+  s += P(`M${f(x - w - 6)},${base} L${f(x + w + 6)},${base} L${f(x + w + 3)},${f(base - 9)} L${f(x - w - 3)},${f(base - 9)} Z`, t.sh, INK, 1.8);
+  const top = base - 8 - n * pitch;
+  s += P(`M${f(x - w - 4)},${f(top)} L${f(x + w + 4)},${f(top)} L${f(x + w + 1)},${f(top - 8)} L${f(x - w - 1)},${f(top - 8)} Z`, metal, INK, 1.8);
   return s;
 }
 
@@ -255,8 +260,27 @@ export function sandfallStream(x: number, top: number, bot: number, w: number, c
 }
 
 export function brokenArch(x: number, base: number, w: number, h: number, t: Tone): string {
-  let s = P(`M${f(x - w / 2)},${base} L${f(x - w / 2)},${f(base - h * 0.62)} Q${f(x - w / 2)},${f(base - h)} ${f(x)},${f(base - h)} Q${f(x + w * 0.3)},${f(base - h)} ${f(x + w * 0.38)},${f(base - h * 0.86)} L${f(x + w * 0.22)},${f(base - h * 0.72)} Q${f(x + w * 0.1)},${f(base - h * 0.78)} ${f(x)},${f(base - h * 0.78)} Q${f(x - w * 0.32)},${f(base - h * 0.78)} ${f(x - w * 0.32)},${f(base - h * 0.5)} L${f(x - w * 0.32)},${base} Z`, t.fill, INK, 2.2);
-  s += P(`M${f(x + w * 0.3)},${base} L${f(x + w * 0.3)},${f(base - h * 0.4)} L${f(x + w / 2)},${f(base - h * 0.48)} L${f(x + w / 2)},${base} Z`, t.fill, INK, 2.2);
-  s += Sh(`M${f(x - w * 0.4)},${base} L${f(x - w * 0.4)},${f(base - h * 0.6)} L${f(x - w * 0.32)},${f(base - h * 0.5)} L${f(x - w * 0.32)},${base} Z`, t.sh, 0.5);
+  // a ruined arch: two pillars, the span broken off past its crown, a fallen block at its foot
+  const pw = w * 0.2, band = pw * 0.9;
+  const lx0 = x - w / 2, lx1 = lx0 + pw, rx1 = x + w / 2, rx0 = rx1 - pw;
+  const spring = base - h * 0.6, crown = base - h;
+  const q = (p0: number, p1: number, p2: number, u: number) => (1 - u) * (1 - u) * p0 + 2 * (1 - u) * u * p1 + u * u * p2;
+  const outer = (u: number): [number, number] => [q(lx0, x, rx1, u), q(spring, 2 * crown - spring, spring, u)];
+  const inner = (u: number): [number, number] => [q(lx1, x, rx0, u), q(spring, 2 * (crown + band) - spring, spring, u)];
+  const ub = 0.64, pts: [number, number][] = [];
+  for (let i = 0; i <= 12; i++) pts.push(outer((i / 12) * ub));
+  const [ex, ey] = outer(ub), [ix, iy] = inner(ub);
+  pts.push([ex + 4, ey + band * 0.35], [ex - 6, ey + band * 0.6], [ix + 2, iy]);
+  for (let i = 12; i >= 0; i--) pts.push(inner((i / 12) * ub));
+  let s = P(`M${f(lx0)},${base} L${f(lx0)},${f(spring)} L${f(lx1)},${f(spring)} L${f(lx1)},${base} Z`, t.fill, INK, 2.2);
+  const rTop = base - h * 0.4;
+  s += P(`M${f(rx0)},${base} L${f(rx0)},${f(rTop + 8)} L${f(rx0 + pw * 0.3)},${f(rTop)} L${f(rx0 + pw * 0.6)},${f(rTop + 10)} L${f(rx1)},${f(rTop - 6)} L${f(rx1)},${base} Z`, t.fill, INK, 2.2);
+  s += P('M' + pts.map(([a, b]) => `${f(a)},${f(b)}`).join(' L') + ' Z', t.fill, INK, 2.2);
+  for (let i = 1; i < 6; i++) { const u = (i / 6) * ub; const [ax, ay] = outer(u), [bx, by] = inner(u); s += L(`M${f(ax)},${f(ay)} L${f(bx)},${f(by)}`, t.sh, 1.4, 0.8); }
+  s += P(`M${f(lx0 - 5)},${f(spring)} L${f(lx1 + 5)},${f(spring)} L${f(lx1 + 5)},${f(spring + 9)} L${f(lx0 - 5)},${f(spring + 9)} Z`, t.hi, INK, 1.8);
+  s += Sh(`M${f(lx1 - pw * 0.35)},${base} L${f(lx1 - pw * 0.35)},${f(spring + 9)} L${f(lx1)},${f(spring + 9)} L${f(lx1)},${base} Z`, t.sh, 0.5);
+  s += Sh(`M${f(rx1 - pw * 0.35)},${base} L${f(rx1 - pw * 0.35)},${f(rTop)} L${f(rx1)},${f(rTop - 6)} L${f(rx1)},${base} Z`, t.sh, 0.5);
+  for (let yy = base - 22; yy > spring + 14; yy -= 24) s += L(`M${f(lx0)},${f(yy)} L${f(lx1)},${f(yy)}`, t.sh, 1.2, 0.7);
+  s += P(`M${f(rx1 + 6)},${base} L${f(rx1 + 10)},${f(base - pw * 0.7)} L${f(rx1 + pw * 1.1)},${f(base - pw * 0.8)} L${f(rx1 + pw * 1.2)},${base} Z`, t.fill, INK, 2);
   return s;
 }

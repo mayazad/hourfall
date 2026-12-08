@@ -13,8 +13,17 @@ export function objectArt(): Record<string, Tex> {
   const o: Record<string, Tex> = {};
   // --- Sand hazards ---
   o.gear = T(80, 80, A.gearWheel(40, 40, 30, 12, { fill: '#B5683A', hi: '#E0A06A', sh: '#7E4428' }));
-  o.sandfall = T(70, 512, A.sandfallStream(35, 0, 512, 40, '#E3B263', '#FFE2A0') + Ci(35, 506, 30, '#E3B263', null, 0, 0.6));
-  o.sandfallWarn = T(70, 40, P('M10,30 Q35,0 60,30 Z', '#E3B263', INK, 2, 0.8));
+  o.sandfall = T(90, 512, (() => {
+    let b = P('M33,0 L57,0 Q60,250 66,500 L24,500 Q30,250 33,0 Z', 'url(#sfg)', null, 0);
+    for (let i = 0; i < 5; i++) b += L(`M${36 + i * 4.5},0 Q${34 + i * 5.5},260 ${30 + i * 7},500`, '#FFF1C8', 1.6, 0.75);
+    b += El(45, 500, 40, 11, '#E3B263', INK, 2, 0.9) + El(45, 497, 26, 6, '#FFE2A0', null, 0, 0.9);
+    for (let i = 0; i < 6; i++) b += Ci(14 + i * 13, 486 - (i % 2) * 10, 3 + (i % 3), '#F2C77A', INK, 1);
+    return b;
+  })(), lin('sfg', [[0, '#E3B263', 0], [0.12, '#E3B263', 0.9], [1, '#D9A24E', 1]]));
+  o.sandSource = T(150, 96, P('M8,40 Q20,8 70,6 Q128,6 144,34 Q150,56 126,70 L96,76 L84,94 L74,76 L60,90 L52,72 L22,68 Q2,60 8,40 Z', '#C8945C', INK, 2.6)
+    + P('M14,38 Q30,14 72,12 Q122,12 136,34', 'none', '#E8B87C', 4, 0.9) + L('M70,14 L62,34 L76,46 L68,62 M100,20 L106,40 M36,30 L46,44', INK, 1.6, 0.7)
+    + P('M60,72 L84,72 L74,92 Z', '#3A2A22', INK, 1.6));
+  o.sandfallWarn = T(70, 40, Ci(20, 20, 5, '#F2C77A', INK, 1.4) + Ci(36, 28, 4, '#F2C77A', INK, 1.4) + Ci(50, 16, 4.5, '#F2C77A', INK, 1.4));
   o.sandwall = T(110, 330, (() => {
     let s = P('M8,330 L14,40 Q55,6 96,40 L102,330 Z', stone.fill, INK, 3);
     s += Sh('M58,330 L60,30 Q80,26 96,40 L102,330 Z', stone.sh, 0.45);
@@ -42,17 +51,41 @@ export function objectArt(): Record<string, Tex> {
   o.lily = T(130, 44, A.lilyGear(65, 22, 56, { fill: '#4FA46A', hi: '#8EE08A', sh: '#2F5E3E' }, true));
   o.debris = T(110, 50, P('M6,30 Q8,10 30,10 L96,12 Q108,22 98,40 L28,42 Q6,42 6,30 Z', '#8A6A4A', INK, 2.4) + El(96, 26, 9, 14, '#C49A6A', INK, 1.6) + L('M30,20 L80,22 M26,32 L70,33', '#5E4A34', 1.6) + L('M50,10 q4,-10 14,-12', '#4FA46A', 2.4));
   o.snapJaw = T(90, 70, P('M4,66 Q8,12 46,6 Q84,12 86,66 L70,58 L60,66 L48,56 L36,66 L24,56 L14,66 Z', '#3F8A5E', INK, 2.4) + Ci(46, 22, 5, '#F2D27A', INK, 1.4));
+  // one lobe of the flytrap, hinge at the bottom centre; teeth on the inner (right) edge
+  o.snapLobe = T(70, 150, P('M30,148 Q4,120 6,70 Q8,20 34,6 Q50,40 52,90 Q52,128 40,148 Z', '#3F8A5E', INK, 2.6)
+    + P('M30,140 Q14,110 16,70 Q18,34 34,16', 'none', '#7CC08A', 4, 0.8) + P('M34,8 Q50,40 52,90 Q52,128 40,148 L36,140 Q44,110 44,86 Q42,50 30,22 Z', '#C4552B', null, 0, 0.85)
+    + L('M36,14 l12,-6 M44,34 l14,-4 M50,58 l14,0 M52,84 l14,3 M50,110 l13,6 M45,132 l11,8', INK, 2.2) + L('M36,14 l12,-6 M44,34 l14,-4 M50,58 l14,0 M52,84 l14,3 M50,110 l13,6 M45,132 l11,8', '#F6EEDC', 1.2));
+  o.snapRoot = T(110, 40, P('M10,38 Q30,10 55,8 Q80,10 100,38 Z', '#2F6E4A', INK, 2.2) + L('M20,36 q-10,-14 -16,-10 M90,36 q10,-14 16,-10', '#3F8A5E', 3) + El(55, 36, 50, 5, '#5E5030', null, 0, 0.6));
   o.spring = T(80, 64, A.springCoil(40, 62, 48, brass, false) + El(40, 14, 30, 7, '#C4552B', INK, 2));
   o.quag = T(280, 40, El(140, 22, 136, 16, '#5E5030', INK, 2.4) + El(110, 20, 14, 4, '#7A6A40', null, 0) + El(190, 24, 18, 5, '#7A6A40', null, 0) + Ci(70, 18, 3, '#8C7A4E', INK, 1) + Ci(220, 16, 4, '#8C7A4E', INK, 1));
   o.tidefall = T(440, 560, (() => {
-    let s = P('M440,560 L440,120 Q380,10 260,40 Q160,70 120,180 Q90,280 30,330 Q10,350 0,560 Z', '#2E86A8', INK, 3);
+    let s = P('M440,560 L440,120 Q380,10 260,40 Q160,70 120,180 Q90,280 30,330 Q10,350 0,560 Z', 'url(#tdg)', INK, 3);
     s += P('M440,180 Q380,90 280,110 Q190,140 160,240 Q140,320 80,380 L80,560 L440,560 Z', '#3FA6C6', null, 0, 0.8);
     s += P('M260,40 Q160,70 120,180 Q105,230 80,265 Q130,200 150,130 Q190,70 260,40 Z', '#E8FBFF', INK, 2);
     for (let i = 0; i < 9; i++) s += Ci(120 + i * 30, 46 + (i % 3) * 14, 6 + (i % 2) * 4, '#E8FBFF', INK, 1.2);
     s += L('M300,200 q40,-20 80,0 M260,300 q40,-20 80,0 M300,400 q40,-20 80,0', '#C8F6FF', 2.4, 0.7);
+    for (let i = 0; i < 7; i++) s += Ci(40 + i * 22, 340 + (i % 3) * 18, 4 + (i % 2) * 3, '#E8FBFF', INK, 1);
+    s += P('M0,560 Q60,520 120,540 Q200,500 280,530 Q360,505 440,530 L440,560 Z', '#E8FBFF', INK, 2, 0.95);
     return s;
-  })());
-  o.crust = T(160, 30, R(0, 4, 160, 22, '#F4EEE2', INK, 2, 3) + L('M20,6 l10,10 l-6,8 M70,6 l-8,12 l10,6 M120,6 l6,8 l-10,10', INK, 1.4, 0.7));
+  })(), lin('tdg', [[0, '#5FC6E0'], [0.5, '#2E86A8'], [1, '#1E5A7A']]));
+  // floating ledges: a tileable middle and an end cap per Ward (sandstone, mossy boardwalk, coral shelf)
+  const ledge = (id: string, top: string, body: string, dark: string, extra: (x0: number) => string) => {
+    let m = R(0, 8, 128, 26, body, null, 0) + R(0, 8, 128, 7, top, null, 0) + L('M0,8 L128,8', INK, 2.6) + L('M0,34 L128,34', INK, 2.4);
+    m += P('M0,34 L10,44 L22,36 L36,46 L50,36 L66,44 L80,36 L96,46 L110,36 L128,42 L128,34 Z', dark, INK, 1.8);
+    m += extra(0);
+    out[`ledgeMid_${id}`] = T(128, 52, m);
+    let c = P('M32,8 Q4,8 4,20 Q4,34 22,38 L32,44 L32,8 Z', body, INK, 2.4) + P('M32,8 Q6,8 5,15 L32,15 Z', top, null, 0) + L('M32,8 Q4,8 4,20', INK, 2.6);
+    out[`ledgeCap_${id}`] = T(34, 52, c);
+  };
+  const out = o;
+  ledge('chimewind', '#F0C98A', '#D9A86A', '#A87A44', () => L('M42,15 L42,34 M96,15 L96,34', '#A87A44', 2) + L('M12,22 q8,-3 16,0 M60,26 q8,-3 16,0 M104,22 q8,-3 16,0', '#F6DCA8', 1.6, 0.8));
+  ledge('marsh', '#B08E66', '#8E6E4E', '#5E4A34', () => L('M0,21 L128,21', '#5E4A34', 1.6) + L('M32,8 L32,34 M80,8 L80,34', '#5E4A34', 1.6) + P('M8,8 q6,-8 12,0 M56,8 q5,-7 10,0 M100,8 q7,-9 14,0', '#6FAE5E', INK, 1.4) + L('M20,34 l0,10 M70,34 l-2,12 M112,34 l1,9', '#6FAE5E', 2));
+  ledge('drylow', '#FFF6E8', '#EADFCB', '#C9B79A', () => Ci(20, 22, 3, '#F08A7A', INK, 1) + Ci(64, 26, 2.4, '#F2C46A', INK, 1) + Ci(104, 20, 3.2, '#F08A7A', INK, 1) + L('M38,14 l6,12 M86,14 l-5,13', '#C9B79A', 1.6));
+  o.crust = T(160, 34, P('M2,8 Q40,3 80,6 Q120,3 158,8 L156,24 Q120,30 80,27 Q40,30 4,24 Z', '#EEE4CE', INK, 2.2)
+    + P('M6,9 Q44,5 80,8 Q118,5 154,9', 'none', '#FFFFFF', 3, 0.9)
+    + L('M26,8 L34,17 L28,26 M34,17 L52,15 M78,7 L72,18 L86,26 M72,18 L60,20 M112,7 L118,16 L110,26 M118,16 L136,18', '#9E8A6A', 1.5, 0.9)
+    + P('M34,17 L52,15 L46,24 L30,25 Z', '#D9CCB0', null, 0, 0.8) + P('M118,16 L136,18 L132,26 L112,26 Z', '#D9CCB0', null, 0, 0.8)
+    + Ci(14, 15, 2, '#FFFFFF', null, 0) + Ci(96, 13, 2.4, '#FFFFFF', null, 0) + Ci(146, 15, 1.8, '#FFFFFF', null, 0));
   o.jelly = T(64, 90, A.jellyfish(32, 30, 20, '#F2B6E6', '#C8F6FF'));
   // --- Gaps (pit in Sand-Time, canal in Water-Time) ---
   o.pit = T(64, 240, R(0, 0, 64, 240, '#3A2A22', null, 0) + R(0, 0, 64, 18, '#5E4430', null, 0) + L('M8,30 L6,240 M26,24 L28,240 M46,34 L44,240', '#E3B263', 1.4, 0.5) + R(0, 0, 64, 4, '#2A2A3A', null, 0));
@@ -80,7 +113,9 @@ export function objectArt(): Record<string, Tex> {
     s += Ci(120, 40, 14, '#F4D58E', INK, 2);
     return s;
   })());
-  o.lens = T(320, 320, Ci(160, 160, 150, 'none', '#E2FFFA', 6, 0.9) + Ci(160, 160, 150, 'none', INK, 2) + L('M40,120 L110,150 L100,170 L190,200 L180,215 L290,250', '#E2FFFA', 2.4, 0.9));
+  o.lens = T(320, 320, Ci(160, 160, 150, 'none', '#E2FFFA', 8, 0.85) + Ci(160, 160, 150, 'none', INK, 2) + Ci(160, 160, 141, 'none', '#D4A23F', 3, 0.9)
+    + (() => { let t = ''; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; t += L(`M${f(160 + Math.cos(a) * 141)},${f(160 + Math.sin(a) * 141)} L${f(160 + Math.cos(a) * 130)},${f(160 + Math.sin(a) * 130)}`, '#D4A23F', 3); } return t; })()
+    + P('M70,80 Q110,40 170,36', 'none', '#FFFFFF', 6, 0.5));
   o.ring = T(200, 200, Ci(100, 100, 92, 'none', '#FFFFFF', 6, 0.9));
   o.glow = T(128, 128, Ci(64, 64, 62, 'url(#gl)', null, 0), rad('gl', [[0, '#FFFFFF', 0.9], [1, '#FFFFFF', 0]]));
   o.dot = T(16, 16, Ci(8, 8, 7, '#FFFFFF', null, 0));

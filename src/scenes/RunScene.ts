@@ -659,7 +659,7 @@ export class RunScene extends Phaser.Scene {
     this.px += sp * dt;
     const p = this.player;
     // vertical physics
-    const grav = C.GRAVITY * (this.st === 'water' ? C.WATER_GRAV : 1) * (this.zoneAt('windlane') ? 0.8 : 1) * (this.glideT > 0 && p.vy > 0 ? 0.25 : 1);
+    const grav = C.GRAVITY * (p.vy > 0 ? C.FALL_GRAV : 1) * (this.st === 'water' ? C.WATER_GRAV : 1) * (this.zoneAt('windlane') ? 0.8 : 1) * (this.glideT > 0 && p.vy > 0 ? 0.25 : 1);
     if (this.jumpHeld && p.vy < 0 && this.jumpHeldT < C.JUMP_HOLD_T) { p.vy += C.JUMP_HOLD_BOOST * dt; this.jumpHeldT += dt; }
     const prevY = p.y;
     if (!(this.surfT > 0 && this.char.id === 'sable' && p.onGround)) p.vy += grav * dt;
@@ -841,8 +841,11 @@ export class RunScene extends Phaser.Scene {
         case 'snapvine': {
           const bb = ((beatIn % 4) + 4) % 4;
           e.data.closed = bb < 0.7 && e.jammed <= 0;
-          (e.data.top as Phaser.GameObjects.Image).y = e.data.closed ? e.gy - 70 : e.gy - 132;
-          (e.data.bot as Phaser.GameObjects.Image).setScale(1, e.data.closed ? 1.0 : 0.6);
+          // lobes hinge at the root: spread open, then snap shut on the downbeat
+          const tgt = e.data.closed ? 0.06 : 0.78;
+          const top = e.data.top as Phaser.GameObjects.Image, bot = e.data.bot as Phaser.GameObjects.Image;
+          top.rotation = Phaser.Math.Linear(top.rotation, tgt, e.data.closed ? 0.6 : 0.15);
+          bot.rotation = -top.rotation;
           break;
         }
         case 'reed': {

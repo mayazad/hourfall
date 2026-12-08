@@ -84,25 +84,20 @@ function chime(layer: LayerName, st: TimeState, p: WardPalette, rng: RNG, H: num
     s += A.astrolabe(330, H - 150, 150, { ...t, fill: p.farHi });
     s += A.hourglassMonument(1060, H - 70, 300, { ...t, fill: p.far, hi: p.farHi }, st === 'sand' ? p.accent : '#3FD6C9');
     s += A.gearWheel(1420, H - 110, 90, 14, { ...t, fill: p.far, hi: p.farHi }, 0.3);
-    if (st === 'sand') {
-      s += A.sandfallStream(1060, 0, H - 300, 22, p.accent, p.glow);
-      s += A.sandfallStream(640, 0, H - 120, 14, p.accent, p.glow);
-    } else {
-      s += A.sandfallStream(640, 0, H - 120, 14, '#7FE3DA', '#E2FFFA');
-      s += A.cloud(250, 90, 260, '#E8F4F4', 0.55) + A.cloud(1250, 60, 300, '#E8F4F4', 0.5);
-    }
+    if (st === 'water') s += A.cloud(250, 90, 260, '#E8F4F4', 0.55) + A.cloud(1250, 60, 300, '#E8F4F4', 0.5);
+    else s += A.cloud(420, 110, 240, shade(p.skyBot, 0.2), 0.35) + A.cloud(1300, 80, 280, shade(p.skyBot, 0.2), 0.3);
     const front = ridge(LW, H - 10, 90, rng, [3, 4, 7]);
     s += P(ridgePath(front, H), p.far, INK, 2);
     s += L(ridgeLine(front), p.farHi, 3, 0.7);
   } else if (layer === 'mid') {
     const dune = ridge(LW, H - 20, 110, rng, [2, 4, 5]);
-    const towers = [180, 520, 840, 1230, 1480];
-    towers.forEach((x, i) => {
+    const towers = [[130, 250, -6], [430, 170, 8], [1010, 300, -3], [1300, 200, 11]] as const;
+    towers.forEach(([x, h, lean]) => {
       const y = yAt(dune, x) + 30;
-      const h = 210 + (i % 3) * 40;
-      s += st === 'sand' ? A.bellTower(x, y, h, t, i % 2 ? 9 : -7, true) : A.bellTower(x, y - 10, h + 20, t, 0, false, '#C4552B');
+      s += st === 'sand' ? A.bellTower(x, y, h, t, lean, true) : A.bellTower(x, y - 10, h + 20, t, lean * 0.3, false, '#C4552B');
     });
-    s += A.brokenArch(680, H - 30, 150, 170, t);
+    s += A.brokenArch(720, yAt(dune, 720) + 40, 210, 210, t);
+    s += A.rock(560, yAt(dune, 560) + 34, 90, 46, { fill: p.mid, hi: p.midHi, sh: shade(p.mid, -0.3) });
     if (st === 'water') s += A.birds(400, 70, 5, rng) + A.birds(1100, 110, 4, rng);
     s += P(ridgePath(dune, H), p.mid, INK, 2.4);
     s += L(ridgeLine(dune), p.midHi, 4, 0.8);

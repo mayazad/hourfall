@@ -6,6 +6,15 @@ import type { Tex } from './objects';
 import type { WardId } from '../data/wards';
 
 const T = (w: number, h: number, body: string): Tex => ({ w, h, svg: doc(w, h, body) });
+/** A marsh lantern post: dark and cracked in Sand-Time, glowing in Water-Time. */
+function lanternPost(lit: boolean): string {
+  let s = P('M40,168 L48,168 L47,30 L41,30 Z', '#6E5A40', '#2A2A3A', 2) + P('M44,32 Q60,26 70,36', 'none', '#2A2A3A', 3);
+  if (lit) s += Ci(68, 62, 26, '#F2D27A', null, 0, 0.35);
+  s += P('M60,40 L76,40 L80,52 L78,78 L58,78 L56,52 Z', lit ? '#F4D58E' : '#8E7E5E', '#2A2A3A', 2) + P('M58,38 L78,38 L74,32 L62,32 Z', '#5E4A34', '#2A2A3A', 1.6);
+  if (!lit) s += L('M62,50 L70,62 L66,72', '#2A2A3A', 1.2, 0.8);
+  s += P('M32,168 L56,168 L54,160 L34,160 Z', '#5E4A34', '#2A2A3A', 1.6);
+  return s;
+}
 const tn = (fill: string, hi: string, sh: string, acc = '#D4A23F'): A.Tone => ({ fill, hi, sh, acc });
 
 /** Each entry: [width, height, sand svg body, water svg body]; ground line is the bottom edge. */
@@ -26,7 +35,7 @@ function defs(ward: WardId): [number, number, string, string][] {
     return [
       [200, 230, A.tree(100, 228, 210, tn('#6E5A40', '#8E7A5A', '#4E3E2A'), false, r()), A.tree(100, 228, 210, tn('#3F8A5E', '#7CC08A', '#2F5E3E'), true, r())],
       [170, 190, A.stiltHouse(85, 188, 0.85, tn('#8C7A5A', '#9E6E4A', '#5E4E38'), false, true), A.stiltHouse(85, 188, 0.85, tn('#9C7228', '#C4552B', '#6E5A40'), true, false)],
-      [90, 150, A.springCoil(45, 148, 130, tn('#9C7228', '#B98A4A', '#6E5020'), true), A.springCoil(45, 148, 130, tn('#D4A23F', '#F4D58E', '#9C7228'), false)],
+      [90, 170, lanternPost(false), lanternPost(true)],
       [120, 120, A.reeds(60, 118, 8, 100, tn('#857A4C', '#A99662', '#5E5030'), r(), false), A.reeds(60, 118, 8, 100, tn('#4F9A66', '#8EC27A', '#2F6E4A'), r(), false)],
       [140, 60, El(70, 50, 66, 12, '#6E5A40', '#2A2A3A', 2) + A.rock(40, 52, 50, 26, tn('#857A4C', '#A99662', '#5E5030')), El(70, 50, 66, 12, '#5FBFA0', '#2A2A3A', 2) + A.lilyGear(50, 46, 16, tn('#4FA46A', '#8EE08A', '#2F5E3E'), true) + A.lilyGear(96, 50, 13, tn('#4FA46A', '#8EE08A', '#2F5E3E'), false)],
     ];

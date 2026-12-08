@@ -57,8 +57,12 @@ export class World {
       }
       case 'ledge': {
         const e = new Ent('ledge', x, G - LEVEL_Y[el.y ?? 1] + 30, m); e.w = (el.w || 2) * beatPx; e.isPlatform = true;
-        const g = S.add.tileSprite(x, e.y, e.w, 34, 'crust').setOrigin(0, 0.15).setTint(0xc9a27a);
-        e.sprite = g; this.layer.add(g); this.ents.push(e); break;
+        const wid = (S as any).ward?.id && S.textures.exists(`ledgeMid_${(S as any).ward.id}`) ? (S as any).ward.id : 'chimewind';
+        // walking surface sits at e.y (top edge of the slab texture is 8 px down)
+        const g = S.add.tileSprite(x, e.y - 8, e.w, 52, `ledgeMid_${wid}`).setOrigin(0, 0);
+        const cl = S.add.image(x, e.y - 8, `ledgeCap_${wid}`).setOrigin(1, 0);
+        const cr = S.add.image(x + e.w, e.y - 8, `ledgeCap_${wid}`).setOrigin(1, 0).setFlipX(true).setOrigin(0, 0);
+        e.sprite = g; this.layer.add([g, cl, cr]); e.extra.push(cl, cr); this.ents.push(e); break;
       }
       case 'lily': { const e = new Ent('lily', x, G - 6, 'water'); e.w = 110; e.isPlatform = true; add(e, 'lily', 0.5, 0.5, G + 4); e.data.base = G + 4; break; }
       case 'spring': { const e = new Ent('spring', x, G, m); e.w = 70; e.isPlatform = true; add(e, 'spring'); break; }
@@ -66,8 +70,10 @@ export class World {
       case 'crate': { const e = new Ent('crate', x, G, m); e.isHazard = true; add(e, 'crate', 0.5, 1); break; }
       case 'sandfall': {
         const e = new Ent('sandfall', x, G, 'sand'); e.isHazard = true; e.data.p = el.p ?? 0;
-        add(e, 'sandfall', 0.5, 1); (e.sprite as Phaser.GameObjects.Image).setDisplaySize(64, G + 10);
-        const warn = S.add.image(x, 70, 'sandfallWarn').setOrigin(0.5, 0.5); this.layer.add(warn); e.extra.push(warn);
+        const topY = G - 430;
+        add(e, 'sandfall', 0.5, 1, G + 6); (e.sprite as Phaser.GameObjects.Image).setDisplaySize(84, G + 6 - (topY + 70));
+        const warn = S.add.image(x, topY + 96, 'sandfallWarn').setOrigin(0.5, 0.5); this.layer.add(warn); e.extra.push(warn);
+        const src = S.add.image(x, topY, 'sandSource').setOrigin(0.5, 0); this.layer.add(src); e.extra.push(src);
         break;
       }
       case 'sandwall': { const e = new Ent('sandwall', x, G, 'sand'); e.isHazard = true; add(e, 'sandwall', 0.5, 1, G + 4); break; }
@@ -85,8 +91,10 @@ export class World {
       case 'jelly': { const e = new Ent('jelly', x, G - 120, 'water'); e.isHazard = true; add(e, 'jelly', 0.5, 0.5, G - 120); break; }
       case 'snapvine': {
         const e = new Ent('snapvine', x, G, 'water'); e.isHazard = true;
-        const top = S.add.image(x, G - 132, 'snapJaw').setOrigin(0.5, 0).setFlipY(true); const bot = S.add.image(x, G + 2, 'snapJaw').setOrigin(0.5, 1);
-        this.layer.add([top, bot]); e.extra.push(top, bot); e.data.top = top; e.data.bot = bot; this.ents.push(e); break;
+        const root = S.add.image(x, G + 6, 'snapRoot').setOrigin(0.5, 1);
+        const top = S.add.image(x + 3, G - 4, 'snapLobe').setOrigin(0.5, 0.99).setFlipX(true);  // right lobe, teeth facing in
+        const bot = S.add.image(x - 3, G - 4, 'snapLobe').setOrigin(0.5, 0.99);                 // left lobe
+        this.layer.add([root, bot, top]); e.extra.push(root, top, bot); e.data.top = top; e.data.bot = bot; this.ents.push(e); break;
       }
       case 'reed': {
         const e = new Ent('reed', x, G, 'both'); e.isHazard = true; add(e, 'reedBase', 0.5, 1, G + 4);

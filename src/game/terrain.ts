@@ -96,13 +96,20 @@ export class TerrainView {
       g.fillStyle(shade(sh, -0.55), 1).fillPoints([new Phaser.Math.Vector2(s0, ya + 4), new Phaser.Math.Vector2(s1, yb + 4), new Phaser.Math.Vector2(s1, H + 20), new Phaser.Math.Vector2(s0, H + 20)], true);
       g.fillStyle(shade(sh, -0.3), 1).fillTriangle(s0, ya, s0 + 28, ya + 46, s0, ya + 220).fillTriangle(s1, yb, s1 - 28, yb + 46, s1, yb + 220);
       if (this.st === 'water') {
-        const wy = Math.max(ya, yb) + 14;
-        const acc = lit(hex(this.pal.accent));
-        g.fillStyle(shade(acc, -0.45), 1).fillRect(s0, wy, s1 - s0, H - wy + 10);
-        g.fillStyle(shade(acc, -0.2), 0.9).fillRect(s0, wy, s1 - s0, 22);
-        g.lineStyle(3, lit(hex(this.pal.glow)), 0.9).beginPath();
-        for (let sx = s0; sx <= s1; sx += 10) { const yy = wy + Math.sin(sx * 0.06 + t * 3) * 3; if (sx === s0) g.moveTo(sx, yy); else g.lineTo(sx, yy); }
+        // a canal: the water sits a little below the banks, shading darker with depth, with ripples and foam at the walls
+        const wy = Math.max(ya, yb) + 16;
+        const acc = lit(hex(this.pal.accent)), glow = lit(hex(this.pal.glow));
+        const bands = [[0, 0.05], [18, -0.15], [44, -0.32], [90, -0.48]] as const;
+        for (const [dy, k] of bands) g.fillStyle(shade(acc, k), 1).fillRect(s0, wy + dy, s1 - s0, H - wy - dy + 20);
+        g.lineStyle(3.2, glow, 0.95).beginPath();
+        for (let sx = s0; sx <= s1; sx += 8) { const yy = wy + Math.sin(sx * 0.05 + t * 3) * 2.5; if (sx === s0) g.moveTo(sx, yy); else g.lineTo(sx, yy); }
         g.strokePath();
+        for (let k = 0; k < 4; k++) {
+          const rx = s0 + ((k * 97 + t * 40) % Math.max(40, s1 - s0 - 40)) + 20, ry = wy + 14 + k * 9;
+          if (rx < s1 - 30) g.lineStyle(2, glow, 0.45).lineBetween(rx, ry, rx + 26, ry);
+        }
+        g.fillStyle(0xffffff, 0.75).fillEllipse(s0 + 6, wy + 2, 16, 6).fillEllipse(s1 - 6, wy + 2, 16, 6);
+        g.lineStyle(2.4, 0x2a2a3a, 0.8).lineBetween(s0, wy, s0, H).lineBetween(s1, wy, s1, H);
       }
     }
     for (const [s0, s1] of runs) {
