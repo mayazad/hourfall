@@ -220,7 +220,11 @@ class AudioEngine {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime + 0.005, d = this.sfx;
     const s = this.spec || { root: 60, scale: [0, 2, 4, 7, 9] } as MusicSpec;
-    const key = (i: number) => mtof(s.root + 12 + s.scale[i % s.scale.length] + 12 * Math.floor(i / s.scale.length));
+    // whole, non-negative scale steps only: a fractional count (moon bonuses make motes worth 1.2) used to give NaN pitches
+    const key = (n: number) => { const i = Math.max(0, Math.floor(n) || 0); return mtof(s.root + 12 + s.scale[i % s.scale.length] + 12 * Math.floor(i / s.scale.length)); };
+    try { this.playSfx(name, arg, c, t, d, key); } catch { /* a sound must never stop the game */ }
+  }
+  private playSfx(name: string, arg: number, c: AudioContext, t: number, d: AudioNode, key: (n: number) => number): void {
     switch (name) {
       case 'jump': this.noise(d, t, 0.12, 0.08, 'bandpass', 900, 1.2); this.osc(d, 'sine', 380, t, 0.1, 0.05); break;
       case 'land': this.noise(d, t, 0.08, 0.07, 'lowpass', 500); break;
