@@ -8,7 +8,8 @@ export const BASE_SPEED = 10 * PX_PER_M; // 10 m/s
 export const SPEED_CAP = 1.6;
 
 export const GRAVITY = 2700;
-export const JUMP_V = -880;
+export const JUMP_V = -966;          // with FALL_GRAV the air time still covers a one-beat gap
+export const FALL_GRAV = 1.4;         // heavier on the way down: snappier, less floaty jumps
 export const JUMP_HOLD_BOOST = -1900; // extra upward accel while held (max JUMP_HOLD_T)
 export const JUMP_HOLD_T = 0.2;
 export const SLIDE_T = 0.62;
