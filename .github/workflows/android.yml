@@ -1,0 +1,96 @@
+# Builds the Hourfall Android app (APK) on every push to main and publishes it as a GitHub Release.
+# Download on your phone: https://github.com/<owner>/hourfall/releases/latest/download/Hourfall.apk
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      # Reuse one signing key across builds so a new APK installs over the old one.
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: hourfall-debug-keystore-v1
+
+      - name: Build the web game
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Hourfall.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hourfall-apk
+          path: Hourfall.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Hourfall build ${{ github.run_number }}
+          body: |
+            Install on Android: open this page on your phone, tap **Hourfall.apk**, then allow "Install unknown apps" for your browser when asked.
+            Built from ${{ github.sha }}.
+          files: Hourfall.apk
+          make_latest: true
+
+  # Optional: a play-in-browser link at https://<owner>.github.io/hourfall/
+  # (turn on Settings → Pages → Source: GitHub Actions once for this to publish).
+  pages:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
