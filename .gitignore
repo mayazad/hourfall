@@ -3,3 +3,7 @@ dist/
 dist-artifact/
 *.log
 .DS_Store
+
+# sprite pipeline intermediates
+tools/sprites/build/
+__pycache__/
