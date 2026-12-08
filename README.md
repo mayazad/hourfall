@@ -164,6 +164,7 @@ python tools/sprites/render.py          # writes public/chars/*.webp, *.json and
 | `/?gallery` | Every generated texture |
 | `&auto` | Autopilot |
 | `&richsave` | Load a mid-game save (replaces yours) |
+| `&setpiece` | Bring the Ward's set piece in after a few seconds |
 | `&safe=40` | Pretend the screen has a 40-unit camera cutout (checks HUD margins) |
 
 </details>

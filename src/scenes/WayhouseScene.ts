@@ -1,4 +1,4 @@
-// The Wayhouse hub: Hearth (characters + Dial), Pocket Orrery, Shell Rack & Almanac, Workbench, Settings.
+// The Wayhouse hub: Hearth (characters + Dial), Pocket Orrery, Shell Rack & Almanac, Workbench, Wardrobe, Settings.
 import Phaser from 'phaser';
 import { W, H, CSS, FONT, HAND, PAL, safePad } from '../config';
 import { CHARS, NODE_COST, MASTERY_XP, charById } from '../data/chars';
@@ -6,8 +6,9 @@ import { WARDS, PLAYABLE, wardById } from '../data/wards';
 import { S, save, wardStones, totalMarks, resetSave } from '../systems/save';
 import { button, panel, topBar, fadeTo, paperOverlay, TXT, toast } from '../ui/ui';
 import { AudioFX } from '../audio/music';
+import { TRAILS } from '../data/cosmetics';
 
-const ROOMS = ['Hearth', 'Pocket Orrery', 'Shell Rack', 'Workbench', 'Settings'] as const;
+const ROOMS = ['Hearth', 'Pocket Orrery', 'Shell Rack', 'Workbench', 'Wardrobe', 'Settings'] as const;
 type Room = typeof ROOMS[number];
 const RELICS: Record<string, [string, string]> = { bell_fragment: ['Bell Fragment', '+1 Chime charge'], heron_feather: ['Heron Feather', 'First hit each run bounces you up'], nautilus_whorl: ['Nautilus Whorl', 'First Tidefall each run is a free ride'] };
 const TUNINGS: Record<string, [string, string, number]> = { reverb: ['Reverb', 'Chime undoes a hit from the last second', 0], wide: ['Wide', 'Chime area +30%', 40], quick: ['Quick', 'Chime charges 20% faster', 60], sharp: ['Sharp', 'Chime breaks crates for Cogs', 80], warm: ['Warm', 'Chime heals 8 Glass', 100], low: ['Low', 'Chime lasts 50% longer', 120] };
@@ -45,6 +46,7 @@ export class WayhouseScene extends Phaser.Scene {
     if (this.room === 'Pocket Orrery') this.orrery(c, x0, y0);
     if (this.room === 'Shell Rack') this.shells(c, x0, y0);
     if (this.room === 'Workbench') this.workbench(c, x0, y0);
+    if (this.room === 'Wardrobe') this.wardrobe(c, x0, y0);
     if (this.room === 'Settings') this.settings(c, x0, y0);
   }
 
@@ -190,6 +192,38 @@ export class WayhouseScene extends Phaser.Scene {
       b.setEnabled(have || (cost > 0 && s.cogs >= cost));
       c.add(b);
       c.add(this.add.text(x, y + 40, text, TXT.body(15, CSS.muted)).setOrigin(0.5, 0));
+    });
+  }
+
+  /** Run trails: bought once with Timesand, worn in every run. */
+  wardrobe(c: Phaser.GameObjects.Container, x0: number, y0: number) {
+    const cos = S().cosmetics;
+    c.add(this.add.text(x0, y0, 'Wardrobe', TXT.title(34)));
+    c.add(this.add.text(x0, y0 + 46, 'A trail follows you through every run. Buy one with Timesand, then wear it.', TXT.body(19, CSS.muted)));
+    const cw = 214, ch = 168;
+    TRAILS.forEach((tr, i) => {
+      const col = i % 4, row = Math.floor(i / 4);
+      const x = x0 + col * (cw + 16), y = y0 + 90 + row * (ch + 18);
+      const owned = cos.owned.includes(tr.id), wearing = cos.trail === tr.id;
+      const g = this.add.graphics();
+      g.fillStyle(wearing ? 0xe8b85a : 0xf6eed8, 1).fillRoundedRect(x, y, cw, ch, 12).lineStyle(wearing ? 4 : 2, PAL.ink).strokeRoundedRect(x, y, cw, ch, 12);
+      // a little preview: the trail's colours streaming left
+      g.fillStyle(0x2a2a3a, 0.85).fillRoundedRect(x + 14, y + 14, cw - 28, 52, 10);
+      if (tr.id !== 'none') for (let k = 0; k < 9; k++) g.fillStyle(tr.tints[k % tr.tints.length], 1 - k * 0.09).fillCircle(x + cw - 34 - k * 17, y + 40 + Math.sin(k * 1.3) * 8, 6 - k * 0.45);
+      c.add(g);
+      if (tr.id === 'none') c.add(this.add.text(x + cw / 2, y + 40, '—', TXT.body(22, CSS.parchment)).setOrigin(0.5));
+      c.add(this.add.text(x + cw / 2, y + 88, tr.name, TXT.title(19)).setOrigin(0.5));
+      const label = wearing ? 'Wearing' : owned ? 'Wear' : `${tr.price.toLocaleString()} Timesand`;
+      const b = button(this, x + cw / 2, y + 134, label, () => {
+        if (wearing) return;
+        if (!owned) {
+          if (S().timesand < tr.price) { toast(this, 'Not enough Timesand yet', 200); return; }
+          S().timesand -= tr.price; cos.owned.push(tr.id); AudioFX.sfxPlay('unlock'); this.refreshBar();
+        }
+        cos.trail = tr.id; save(); this.draw();
+      }, { w: cw - 28, h: 44, size: 18, color: wearing ? 0x3fd6c9 : owned ? 0xe9ddc0 : 0xe8b85a });
+      if (!owned && S().timesand < tr.price) b.setEnabled(false);
+      c.add(b);
     });
   }
 

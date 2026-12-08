@@ -6,7 +6,7 @@ export interface HudState {
   glass: number; glassMax: number; tide: number; tideMax: number; res: number; mult: number; harmony: boolean;
   charges: number; chargeMax: number; chargeProg: number; flipCd: number; flipCdMax: number; score: number;
   day: number; hour: number; barInHour: number; beatFrac: number; water: boolean; standstill: boolean;
-  goal?: string; beatRing: boolean; showClock: boolean;
+  goal?: string; beatRing: boolean; showClock: boolean; pulse?: number;
 }
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
@@ -64,7 +64,7 @@ export class Hud {
     for (const t of [25, 50]) g.fillStyle(PAL.parchment, 0.9).fillRect(gx - 98 + 1.96 * t, ry - 5, 2, 10);
     this.multT.setText(s.harmony ? 'HARMONY ×3' : `×${s.mult % 1 ? s.mult.toFixed(1) : s.mult}`).setColor(s.harmony ? '#FFFFFF' : CSS.gold);
     // Hour clock (top-left)
-    const cx = 52 + this.pad, cy = 52, cr = 34;
+    const cx = 52 + this.pad, cy = 52, cr = 34 + 3 * (s.pulse || 0);
     g.fillStyle(0xefe4c8, 1).fillCircle(cx, cy, cr); g.lineStyle(3, PAL.ink, 1).strokeCircle(cx, cy, cr);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 - Math.PI / 2;

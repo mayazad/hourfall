@@ -112,6 +112,16 @@ export class TerrainView {
         g.lineStyle(2.4, 0x2a2a3a, 0.8).lineBetween(s0, wy, s0, H).lineBetween(s1, wy, s1, H);
       }
     }
+    // a hole that only exists in this time: a faint bridge in the other time's colour says a flip will carry you over
+    for (const gp of my) {
+      if (gp.mask === 'both') continue;
+      const s0 = gp.x0 - scrollX, s1 = gp.x1 - scrollX, ya = sy(s0), yb = sy(s1);
+      const col = this.st === 'sand' ? 0x3fd6c9 : 0xe8b85a;
+      const pulse = 0.75 + Math.sin(t * 5) * 0.25;
+      g.fillStyle(col, 0.2 * pulse).fillPoints([new Phaser.Math.Vector2(s0, ya - 2), new Phaser.Math.Vector2(s1, yb - 2), new Phaser.Math.Vector2(s1, yb + 18), new Phaser.Math.Vector2(s0, ya + 18)], true);
+      g.lineStyle(3, col, 0.75 * pulse);
+      for (let sx = s0 + 8; sx < s1 - 18; sx += 28) { const u = (sx - s0) / Math.max(1, s1 - s0), u2 = (sx + 14 - s0) / Math.max(1, s1 - s0); g.lineBetween(sx, ya + (yb - ya) * u - 2, sx + 14, ya + (yb - ya) * u2 - 2); }
+    }
     for (const [s0, s1] of runs) {
       if (s1 - s0 < 2) continue;
       const surf = line(s0, s1, 0);
@@ -158,6 +168,20 @@ export class TerrainView {
             for (let k = -2; k <= 2; k++) g.lineBetween(sx + k * 3, y + 2, sx + k * 6 + Math.sin(t * 2 + c) * 2.5, y - 10 - (2 - Math.abs(k)) * 5);
           }
         }
+      }
+    }
+    // In Water-Time, a Sand-Time hole is filled with Glasswater you can run across: show the water surface.
+    if (this.st === 'water') {
+      const acc = lit(hex(this.pal.accent)), glow = lit(hex(this.pal.glow));
+      for (const gp of gaps) {
+        if (gp.mask !== 'sand' || gp.x1 < scrollX + x0 || gp.x0 > scrollX + x1) continue;
+        const s0 = Math.max(x0, gp.x0 - scrollX), s1 = Math.min(x1, gp.x1 - scrollX);
+        const top = line(s0, s1, -3), bot = line(s0, s1, 26).reverse();
+        g.fillStyle(acc, 0.78).fillPoints([...top, ...bot], true);
+        g.lineStyle(3, glow, 0.95).beginPath();
+        for (let sx = s0; sx <= s1; sx += 8) { const yy = sy(sx) - 3 + Math.sin((sx + scrollX) * 0.05 + t * 3) * 2; if (sx === s0) g.moveTo(sx, yy); else g.lineTo(sx, yy); }
+        g.strokePath();
+        for (let k = 0; k < (s1 - s0) / 70; k++) { const rx = s0 + ((k * 83 + t * 50) % Math.max(40, s1 - s0 - 30)), ry = sy(rx) + 9 + (k % 3) * 5; g.lineStyle(2, glow, 0.5).lineBetween(rx, ry, rx + 22, ry); }
       }
     }
   }

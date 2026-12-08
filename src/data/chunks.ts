@@ -32,6 +32,10 @@ export const CHUNKS: Chunk[] = [
   { id: 'gauntlet', beats: 8, diff: 8, flips: 0, tide: 0, els: [{ b: 1, t: 'gear' }, { b: 2.6, t: 'crate' }, { b: 4, t: 'gap', w: 1 }, { b: 5.8, t: 'gear' }, { b: 6.8, t: 'tollbell' }] },
   { id: 'wall_lily', beats: 8, diff: 8, flips: 1, tide: 35, els: [{ b: 1.5, t: 'sandwall' }, { b: 3, t: 'gap', w: 2.4 }, { b: 3.4, t: 'lily' }, { b: 4.2, t: 'lily' }, { b: 5, t: 'lily' }, { b: 6.5, t: 'debris', m: 'water' }] },
   { id: 'sluice_wall', beats: 8, diff: 8, flips: 2, tide: 20, els: [{ b: 1.5, t: 'sluice' }, { b: 4, t: 'sandwall' }, { b: 5.5, t: 'jelly', m: 'water' }, { b: 6.6, t: 'wellL', y: 1 }] },
+  // ---- flip routes: floor that exists in only one time, so you have to flip to cross ----
+  { id: 'flip_route', beats: 8, diff: 4, flips: 2, tide: 30, els: [{ b: 1, t: 'gap', w: 2.2, m: 'sand' }, { b: 4.6, t: 'gap', w: 2.2, m: 'water' }, { b: 1.3, t: 'motes', n: 5, y: 0, m: 'water' }, { b: 4.9, t: 'motes', n: 5, y: 0, m: 'sand' }] },
+  { id: 'flip_route_long', beats: 12, diff: 6, flips: 3, tide: 40, els: [{ b: 1, t: 'gap', w: 2, m: 'sand' }, { b: 4.3, t: 'gap', w: 2, m: 'water' }, { b: 7.6, t: 'gap', w: 2, m: 'sand' }, { b: 1.3, t: 'motes', n: 4, y: 0, m: 'water' }, { b: 4.6, t: 'motes', n: 4, y: 0, m: 'sand' }, { b: 7.9, t: 'motes', n: 4, y: 0, m: 'water' }, { b: 10.4, t: 'wellS', y: 1 }] },
+  { id: 'flip_route_hazard', beats: 8, diff: 7, flips: 2, tide: 30, els: [{ b: 1, t: 'gap', w: 2.6, m: 'sand' }, { b: 2.2, t: 'debris', m: 'water' }, { b: 5, t: 'gap', w: 1.8, m: 'water' }, { b: 7.2, t: 'gear' }, { b: 5.3, t: 'motes', n: 3, y: 0, m: 'sand' }] },
   // ---- Chimewind ----
   { id: 'cw_wind', beats: 8, diff: 3, flips: 0, tide: 0, wards: ['chimewind'], els: [{ b: 0.5, t: 'windlane', w: 6 }, { b: 2, t: 'motesArc', n: 8, y: 2 }, { b: 4, t: 'gear' }] },
   { id: 'cw_reed', beats: 4, diff: 4, flips: 0, tide: 0, wards: ['chimewind'], els: [{ b: 2.5, t: 'reed' }, { b: 1.2, t: 'motes', n: 3, y: 0 }] },

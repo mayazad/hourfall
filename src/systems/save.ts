@@ -27,6 +27,8 @@ export interface SaveData {
   daily: Record<string, number>;  // day key -> best score
   stats: { runs: number; perfectFlips: number; silentClears: number; distance: number };
   lastWard: WardId;
+  cosmetics: { trail: string; owned: string[] };
+  bests: { nearMisses: number; perfectChain: number; setPieces: number };
 }
 
 const KEY = 'hourfall.save.v1';
@@ -43,6 +45,8 @@ export function freshSave(): SaveData {
     selectedChar: 'kairo', relics: [], equippedRelics: [], tunings: [], equippedTuning: null,
     settings: { music: 0.8, sfx: 0.9, reduceMotion: false, assist: false, beatRing: true, haptics: true, glyphs: true },
     prologueSeen: false, daily: {}, stats: { runs: 0, perfectFlips: 0, silentClears: 0, distance: 0 }, lastWard: 'chimewind',
+    cosmetics: { trail: 'none', owned: ['none'] },
+    bests: { nearMisses: 0, perfectChain: 0, setPieces: 0 },
   };
 }
 
@@ -54,7 +58,7 @@ export function loadSave(): SaveData {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SaveData>;
       const base = freshSave();
-      data = { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) }, stats: { ...base.stats, ...(parsed.stats || {}) } } as SaveData;
+      data = { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) }, stats: { ...base.stats, ...(parsed.stats || {}) }, cosmetics: { ...base.cosmetics, ...(parsed.cosmetics || {}) }, bests: { ...base.bests, ...(parsed.bests || {}) } } as SaveData;
       for (const k of Object.keys(base.wards) as WardId[]) data.wards[k] = { ...emptyWard(), ...(data.wards?.[k] || {}) };
       for (const k of Object.keys(base.chars)) data.chars[k] = { ...base.chars[k], ...(data.chars?.[k] || {}) };
     }

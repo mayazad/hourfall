@@ -13,6 +13,8 @@ import { Player } from '../game/player';
 import { World, Ent, WardenCross, overlap, type Box, type Platform } from '../game/world';
 import { Director } from '../game/director';
 import { chunkById } from '../data/chunks';
+import { setPieceFor, type SetPiece } from '../data/setpieces';
+import { trailById } from '../data/cosmetics';
 import { Hud } from '../game/hud';
 import { Terrain, TerrainView, Ridges, mixColor, setTerrain, groundAt, terrain } from '../game/terrain';
 import { decorSet, DECOR_N } from '../art/decor';
@@ -93,6 +95,9 @@ export class RunScene extends Phaser.Scene {
     this.hud = new Hud(this, () => this.tryFlip(), () => this.tryChime(), () => this.pause());
     this.fx = this.add.particles(0, 0, 'grain', { speed: { min: 40, max: 160 }, lifespan: 700, scale: { start: 1, end: 0 }, gravityY: 300, emitting: false }).setDepth(80);
     this.motePfx = this.add.particles(0, 0, 'dot', { speed: { min: 30, max: 120 }, lifespan: 500, scale: { start: 0.6, end: 0 }, tint: 0xffe7a0, emitting: false }).setDepth(80);
+    this.makeTrail();
+    this.setPiece = null; this.setPiecesRun = 0; this.freeTideX = 0; this.nearMisses = 0; this.perfectChain = 0; this.slowT = 0;
+    this.nextSetX = this.firstSetPieceX();
     this.setupCameras();
     this.setupInput();
     // stats
@@ -241,7 +246,7 @@ export class RunScene extends Phaser.Scene {
   uiCam?: Phaser.Cameras.Scene2D.Camera; grade?: any;
   ridges = {} as Record<TimeState, Ridges[]>; fog = {} as Record<TimeState, Phaser.GameObjects.Graphics>;
   halo?: Phaser.GameObjects.Image; rays?: Phaser.GameObjects.Image; streaks?: Phaser.GameObjects.Particles.ParticleEmitter;
-  decoRng!: RNG; decor: { x: number; a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image }[] = [];
+  decoRng!: RNG; decor: { x: number; sc: number; a: Phaser.GameObjects.Image; b: Phaser.GameObjects.Image }[] = [];
   birds: { img: Phaser.GameObjects.Image; vx: number; ph: number }[] = []; birdT = 4;
   ambient?: Record<TimeState, Phaser.GameObjects.Particles.ParticleEmitter>;
 
@@ -327,7 +332,11 @@ export class RunScene extends Phaser.Scene {
       if (this.mods.perfectTideRefund) this.tide = Math.min(this.tideMax, this.tide + this.mods.perfectTideRefund);
       if (this.mods.glintHunter && to === 'sand') for (let i = 0; i < this.mods.glintHunter; i++) this.world.spawn({ b: 0, t: 'mote', y: 1 }, this.px + 120 + i * 40, 0, () => 0);
       if (this.char.id === 'moth' && this.mods.keystone && this.driftT > 0) this.heal(10);
-      this.floatText('Perfect Flip', 0xffe7a0);
+      this.perfectChain = this.t - this.lastPerfectT < 8 ? this.perfectChain + 1 : 1; this.lastPerfectT = this.t;
+      if (this.perfectChain > S().bests.perfectChain) S().bests.perfectChain = this.perfectChain;
+      if (this.perfectChain > 1) this.score += 40 * this.perfectChain * this.mult();
+      this.floatText(this.perfectChain > 1 ? `Perfect Flip ×${this.perfectChain}` : 'Perfect Flip', 0xffe7a0);
+      this.perfectJuice();
     } else this.onBeatAction();
     this.applyStateVisuals(false);
     if (this.quest?.goal.kind === 'gates') { /* counted when passing walls */ }
@@ -458,6 +467,8 @@ export class RunScene extends Phaser.Scene {
     const beatPx = this.speed() * this.spb();
     while (this.spawnX < this.px + W + 500) {
       if (this.quest?.goal.kind === 'wake' && this.wakePhase === 3) { this.spawnX += beatPx * 4; continue; }
+      const setLen = this.maybeSetPiece(this.spawnX, beatPx);
+      if (setLen) { this.spawnX += setLen + beatPx; continue; }
       const forced = this.debugChunks.length ? chunkById(this.debugChunks[this.debugIdx++ % this.debugChunks.length]) : null;
       const ch = forced || this.director.next({
         ward: this.ward.id, hour: this.hour, day: this.day, segment: this.segment, hitsRecent: this.hitsWindow.length, cleanStreak: this.cleanStreak,
@@ -532,7 +543,7 @@ export class RunScene extends Phaser.Scene {
       const i = Math.floor(r() * DECOR_N), sc = 0.62 + r() * 0.36, flip = r() < 0.5;
       const y = groundAt(x) + 7;
       const mk = (st: TimeState) => this.add.image(x, y, `dec_${this.ward.id}_${i}_${st}`).setOrigin(0.5, 1).setScale(sc).setFlipX(flip).setDepth(34).setVisible(this.st === st);
-      this.decor.push({ x, a: mk('sand'), b: mk('water') });
+      this.decor.push({ x, sc, a: mk('sand'), b: mk('water') });
     }
   }
   applyStateVisuals(instant: boolean, entsOnly = false) {
@@ -636,6 +647,8 @@ export class RunScene extends Phaser.Scene {
   step(dtIn: number, fixed: boolean) {
     let dt = dtIn;
     if (this.lastGrainT > 0) { this.lastGrainT -= dt; dt *= 0.25; }
+    if (this.slowT > 0) { this.slowT -= dtIn; dt *= 0.4; }
+    this.beatPulse *= Math.exp(-dtIn * 7);
     if (this.over) { this.player.animate(dt, 0, false); return; }
     this.t += dt;
     // beat clock: audio is master when running; otherwise our own accumulator
@@ -727,7 +740,7 @@ export class RunScene extends Phaser.Scene {
       else this.heal(C.WATER_HEAL * this.mods.waterHealMul * dt);
     }
     if (this.st === 'water' && this.wakePhase < 2) {
-      this.tide -= C.TIDE_COST * dt;
+      if (this.px > this.freeTideX) this.tide -= C.TIDE_COST * dt;
       if (this.mods.wellspring) this.tide = Math.max(10, this.tide);
       if (this.tide <= 0) { this.tide = 0; this.st = 'sand'; this.flipT = C.FLIP_T; this.flipFrom = 'water'; AudioFX.setState('sand'); AudioFX.sfxPlay('flip', 0); this.ripple('sand'); this.applyStateVisuals(false); toast(this, 'The tide ebbs', 200); }
     } else if (this.st === 'sand') this.tide = Math.min(this.tideMax, this.tide + C.TIDE_REGEN * this.moonMods.tideRegen * dt);
@@ -739,6 +752,8 @@ export class RunScene extends Phaser.Scene {
     this.score += (sp * dt / C.PX_PER_M) * pts * this.mult();
     // entities
     this.updateEnts(dt * hush, dt);
+    this.applyBeatPulse();
+    this.updateSetPiece(dt);
     this.fillLevel();
     this.world.cull(this.px - PLAYER_X);
     this.decor = this.decor.filter(d => { if (d.x < this.px - PLAYER_X - 300) { d.a.destroy(); d.b.destroy(); return false; } return true; });
@@ -757,7 +772,7 @@ export class RunScene extends Phaser.Scene {
     this.hud.update({
       glass: this.glass, glassMax: this.glassMax, tide: this.tide, tideMax: this.tideMax, res: this.res, mult: this.mult(), harmony: this.harmonyT > 0,
       charges: this.charges, chargeMax: this.chargeMax, chargeProg: (this.resEarned % C.CHIME_PER_RES) / C.CHIME_PER_RES, flipCd: this.flipCd, flipCdMax: C.FLIP_COOLDOWN * this.mods.flipCdMul,
-      score: this.score, day: this.day, hour: this.hour, barInHour: barInHour + 1, beatFrac: this.beat % 4, water: this.st === 'water', standstill: this.standstill,
+      score: this.score, day: this.day, hour: this.hour, barInHour: barInHour + 1, beatFrac: this.beat % 4, water: this.st === 'water', standstill: this.standstill, pulse: this.beatPulse,
       goal: this.goalText(), beatRing: S().settings.beatRing, showClock: !this.quest || this.quest.goal.kind === 'hour',
     });
   }
@@ -787,6 +802,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   onNewBeat(b: number) {
+    this.beatPulse = b % 4 === 0 ? 1 : 0.55;
     if (S().settings.haptics && b % 4 === 0 && navigator.vibrate && (b % 48) === 44) { try { navigator.vibrate(30); } catch { /* ignore */ } }
     // hints
     if (this.hints.length && this.px / C.PX_PER_M >= this.hints[0].m) { this.showHint(this.hints.shift()!.text); }
@@ -897,6 +913,10 @@ export class RunScene extends Phaser.Scene {
         if (!e.passed && b.x1 < pb.x0) { e.passed = true; if (e.kind === 'sandwall' && st === 'water') { this.gatesPassed++; this.addRes(3); } }
         continue;
       }
+      if (b.x0 < pb.x1 && b.x1 > pb.x0 && !overlap(pb, b)) {
+        const gapY = Math.max(b.y0 - pb.y1, pb.y0 - b.y1);
+        e.data.mg = Math.min(e.data.mg ?? 999, gapY);
+      }
       if (overlap(pb, b)) {
         if (e.kind === 'crate' && (this.slideT > 0 || this.surfT > 0)) { this.breakCrate(e); continue; }
         if (e.kind === 'sandfall' && this.slideT > 0 && this.mods.sureFooting) continue;
@@ -904,8 +924,7 @@ export class RunScene extends Phaser.Scene {
         if (this.invuln <= 0) { e.hitOnce = true; this.damage(e.kind === 'sandwall' ? C.HIT : C.HIT, e.kind); }
       } else if (!e.passed && b.x1 < pb.x0) {
         e.passed = true;
-        const clearance = Math.min(Math.abs(pb.y1 - b.y0), Math.abs(b.y1 - pb.y0));
-        if (clearance < 46) { this.addRes(4 * this.mods.nearMissMul); this.burstSmall(); }
+        if ((e.data.mg ?? 999) < 50) this.nearMiss();   // jump late or slide late and you scrape past
         this.cleanChunkCount++;
         if (this.cleanChunkCount % 4 === 0) { this.cleanStreak++; this.addRes(5); }
       }
@@ -943,7 +962,11 @@ export class RunScene extends Phaser.Scene {
         const n = this.mods.moteMul * this.moonMods.mote; this.motes += n; this.score += 20 * n; AudioFX.sfxPlay('mote', this.motes); this.motePfx.explode(6, e.x, e.y);
         // streaks of motes pay out and cheer
         this.moteStreak = this.t - this.lastMoteT < 0.75 ? this.moteStreak + 1 : 1; this.lastMoteT = this.t;
-        if (this.moteStreak % 10 === 0) { this.score += 10 * this.moteStreak; this.floatText(`${this.moteStreak} in a row!`, 0xffe7a0); AudioFX.sfxPlay('perfect'); this.burst(e.x, e.y, 0xffe7a0, 12); }
+        if (this.moteStreak % 10 === 0) {
+          this.score += 10 * this.moteStreak; AudioFX.sfxPlay('perfect'); this.burst(e.x, e.y, 0xffe7a0, 12);
+          if (this.moteStreak === 25 || this.moteStreak === 50 || this.moteStreak === 100) this.banner(this.moteStreak >= 50 ? 'Golden Run!' : 'Sand Streak!', `${this.moteStreak} motes in a row`, 0xffe7a0);
+          else this.floatText(`${this.moteStreak} in a row!`, 0xffe7a0);
+        }
         break;
       }
       case 'wellS': case 'wellL': {
@@ -985,9 +1008,15 @@ export class RunScene extends Phaser.Scene {
     this.fx.setParticleTint(0xe8b85a); this.fx.explode(14, this.px, this.player.y - 50);
     if (this.mods.shakeItOff) { this.burstT = 1.5; this.burstMul = 0.2; }
     // hit-stop
-    this.paused = true; this.time.delayedCall(60, () => { this.paused = false; });
+    this.screenFlash(0xc4552b, amount >= C.HEAVY_HIT ? 0.34 : 0.24);
+    this.paused = true; this.time.delayedCall(amount >= C.HEAVY_HIT ? 110 : 75, () => { this.paused = false; });
   }
   softUsed = false; lastCause = '';
+  // ---- feel: slow-mo, beat pulse, streaks, near misses ----
+  slowT = 0; beatPulse = 0; perfectChain = 0; lastPerfectT = -99; nearMisses = 0; lastCloseT = -9;
+  // ---- set pieces ----
+  setPiece: { sp: SetPiece; x0: number; x1: number; warned: boolean; hits: number } | null = null;
+  nextSetX = 0; setPiecesRun = 0; freeTideX = 0; flood?: Phaser.GameObjects.Graphics;
 
   addHitStopSafe() { /* placeholder for future juice */ }
 
@@ -1432,12 +1461,139 @@ export class RunScene extends Phaser.Scene {
 
   // ---------------- FX helpers ----------------
   floatText(text: string, color: number) {
-    const sp0 = this.toScreen(this.px + 40, this.player.y - 170);
-    const t = this.add.text(sp0.x, sp0.y, text, { fontFamily: C.HAND, fontSize: '34px', color: '#' + color.toString(16).padStart(6, '0'), fontStyle: 'bold', stroke: C.CSS.ink, strokeThickness: 6 }).setOrigin(0.5).setScrollFactor(0).setDepth(205);
-    this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
+    // above the runner's head (clear of the sprite), pops in, holds, then drifts up and fades
+    const sp0 = this.toScreen(this.px + 30, this.player.y - 250);
+    const t = this.add.text(sp0.x, sp0.y, text, { fontFamily: C.HAND, fontSize: '40px', color: '#' + color.toString(16).padStart(6, '0'), fontStyle: 'bold', stroke: C.CSS.ink, strokeThickness: 7 }).setOrigin(0.5).setScrollFactor(0).setDepth(205).setScale(0.6);
+    this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: t, y: t.y - 50, alpha: 0, delay: 450, duration: 700, onComplete: () => t.destroy() });
   }
   burst(x: number, y: number, tint: number, n: number) { this.motePfx.setParticleTint(tint); this.motePfx.explode(n, x, y); }
   burstSmall() { this.motePfx.setParticleTint(0xe2fffa); this.motePfx.explode(4, this.px + 20, this.player.y - 40); }
+
+  // ---------------- feel ----------------
+  /** A full-screen flash of colour that fades fast (hits red, perfect flips white). */
+  screenFlash(color: number, alpha: number, glow = false) {
+    if (S().settings.reduceMotion) alpha *= 0.4;
+    const r = this.add.rectangle(0, 0, W, H, color, alpha).setOrigin(0).setScrollFactor(0).setDepth(190).setBlendMode(glow ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+    this.tweens.add({ targets: r, alpha: 0, duration: 260, onComplete: () => r.destroy() });
+  }
+  /** Perfect Flip: a beat of slow motion, a camera punch, a flash and a ring of light. */
+  perfectJuice() {
+    this.slowT = 0.24;
+    this.screenFlash(0xfff4dc, 0.22, true);
+    const cam = this.cameras.main;
+    if (!S().settings.reduceMotion) this.tweens.add({ targets: cam, zoom: RunScene.ZOOM * 1.05, duration: 80, yoyo: true, ease: 'Quad.easeOut' });
+    const ring = this.add.image(this.px + 10, this.player.y - 60, 'ring').setScale(0.25).setDepth(90).setTint(this.st === 'water' ? 0xa9f5ec : 0xffe7a0);
+    this.tweens.add({ targets: ring, scale: 2.4, alpha: 0, duration: 420, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+  }
+  /** Passing a hazard by a hair. */
+  nearMiss() {
+    this.nearMisses++;
+    if (this.nearMisses > S().bests.nearMisses) S().bests.nearMisses = this.nearMisses;
+    this.addRes(4 * this.mods.nearMissMul); this.score += 25 * this.mult(); this.burstSmall();
+    if (this.t - this.lastCloseT > 0.7) { this.lastCloseT = this.t; this.floatText('Close!', 0xa9f5ec); AudioFX.sfxPlay('mote', 7); }
+  }
+  /** A big centred banner for moments that matter (streaks, set pieces). */
+  banner(title: string, sub: string, color = 0xffe7a0) {
+    const css = '#' + color.toString(16).padStart(6, '0');
+    const t = this.add.text(W / 2, 200, title, { fontFamily: C.FONT, fontSize: '54px', color: css, fontStyle: 'bold', stroke: C.CSS.ink, strokeThickness: 9 }).setOrigin(0.5).setScrollFactor(0).setDepth(206).setScale(0.4);
+    const u = this.add.text(W / 2, 252, sub, { fontFamily: C.HAND, fontSize: '28px', color: C.CSS.parchment, fontStyle: 'bold', stroke: C.CSS.ink, strokeThickness: 6 }).setOrigin(0.5).setScrollFactor(0).setDepth(206).setAlpha(0);
+    this.tweens.add({ targets: t, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: u, alpha: 1, duration: 260, delay: 120 });
+    this.tweens.add({ targets: [t, u], alpha: 0, y: '-=30', delay: 1700, duration: 400, onComplete: () => { t.destroy(); u.destroy(); } });
+  }
+  /** The world keeps the beat: motes and scenery bounce on every beat, harder on the bar. */
+  applyBeatPulse() {
+    const k = S().settings.reduceMotion ? 0.4 : 1;
+    const p = this.beatPulse * k;
+    const left = this.px - PLAYER_X - 80, right = left + W / RunScene.ZOOM + 200;
+    for (const e of this.world.ents) {
+      if (e.kind !== 'mote' || !e.sprite || e.x < left || e.x > right) continue;
+      const sp = e.sprite as Phaser.GameObjects.Image;
+      if (e.data.s0 === undefined) e.data.s0 = sp.scaleX;
+      sp.setScale(e.data.s0 * (1 + 0.26 * p));
+    }
+    for (const d of this.decor) {
+      if (d.x < left || d.x > right) continue;
+      const img = this.st === 'sand' ? d.a : d.b;
+      img.setScale(d.sc * (1 - 0.015 * p), d.sc * (1 + 0.04 * p));
+    }
+  }
+
+  // ---------------- set pieces ----------------
+  firstSetPieceX(): number {
+    if (new URLSearchParams(location.search).has('setpiece')) return this.px + 6 * C.BASE_SPEED;   // debug: one almost straight away
+    const q = this.quest;
+    if (q) {
+      const g = q.goal as { kind: string; m?: number };
+      // one set piece a little past halfway through longer distance quests
+      return g.kind === 'distance' && (g.m || 0) >= 450 ? this.px + (g.m || 0) * C.PX_PER_M * 0.55 : Infinity;
+    }
+    return this.d.mode === 'endless' || this.d.mode === 'wander' || this.d.mode === 'daily' ? this.px + 40 * C.BASE_SPEED : Infinity;
+  }
+  /** Lay out the Ward's set piece at x0 if one is due; returns its length in px, or 0. */
+  maybeSetPiece(x0: number, beatPx: number): number {
+    if (this.setPiece || x0 < this.nextSetX || this.quest?.goal.kind === 'wake') return 0;
+    const sp = setPieceFor(this.ward.id);
+    if (!sp || (sp.needsFlips && this.quest?.noFlips)) { this.nextSetX = Infinity; return 0; }
+    for (const el of sp.els) this.world.spawn(el, x0 + el.b * beatPx, beatPx, () => this.rng.next());
+    const len = sp.beats * beatPx;
+    this.spawnDecor(x0, x0 + len);
+    this.setPiece = { sp, x0, x1: x0 + len, warned: false, hits: this.hits };
+    this.nextSetX = this.quest ? Infinity : x0 + len + (55 + this.rng.next() * 20) * C.BASE_SPEED;
+    return len;
+  }
+  updateSetPiece(dt: number) {
+    const s = this.setPiece;
+    if (!s) return;
+    const lead = this.speed() * 2.2;
+    if (!s.warned && s.x0 - this.px < lead) {
+      s.warned = true; s.hits = this.hits;
+      this.banner(s.sp.name, s.sp.warn, 0xffffff);
+      AudioFX.sfxPlay('gate');
+      if (!S().settings.reduceMotion) this.cameras.main.shake(600, 0.004);
+      if (s.sp.freeTide) { this.freeTideX = s.x1; this.tide = this.tideMax; }
+      if (s.sp.id === 'flood_gate') this.flood = this.add.graphics().setScrollFactor(0).setDepth(120);
+    }
+    if (this.flood) this.drawFlood(this.px > s.x0 - 60 ? 1 : 0.4);
+    if (this.px > s.x1) {
+      const clean = this.hits === s.hits;
+      const pts = (clean ? s.sp.reward : s.sp.reward / 2) * this.mult();
+      this.score += pts; this.setPiecesRun++;
+      S().bests.setPieces++;
+      this.banner(clean ? `${s.sp.name} cleared!` : `${s.sp.name} survived`, `+${Math.round(pts).toLocaleString()} points${clean ? ' · no hits' : ''}`, clean ? 0xffe7a0 : 0xf2e6cc);
+      AudioFX.sfxPlay('perfect');
+      for (let i = 0; i < 3; i++) this.burst(this.px + 40 + i * 40, this.player.y - 80 - i * 20, clean ? 0xffe7a0 : 0xe2fffa, 12);
+      this.flood?.destroy(); this.flood = undefined;
+      this.setPiece = null;
+    }
+  }
+  /** Flood Gate: a wall of water surging behind the runner. */
+  drawFlood(strength: number) {
+    const g = this.flood!; g.clear();
+    const t = this.t, edge = 120 + Math.sin(t * 2.2) * 24 * strength;
+    g.fillStyle(0x3fd6c9, 0.22 * strength).fillRect(0, 0, edge + 60, H);
+    g.fillStyle(0x2a8a9a, 0.55 * strength);
+    g.beginPath(); g.moveTo(0, H);
+    for (let y = H; y >= 120; y -= 20) g.lineTo(edge + Math.sin(y * 0.03 + t * 6) * 14, y);
+    g.lineTo(0, 120); g.closePath(); g.fillPath();
+    g.lineStyle(5, 0xe2fffa, 0.8 * strength); g.beginPath();
+    for (let y = H; y >= 120; y -= 20) { const x = edge + Math.sin(y * 0.03 + t * 6) * 14; if (y === H) g.moveTo(x, y); else g.lineTo(x, y); }
+    g.strokePath();
+  }
+
+  // ---------------- cosmetics ----------------
+  makeTrail() {
+    const tr = trailById(S().cosmetics.trail);
+    if (tr.id === 'none' || !this.textures.exists(tr.tex)) return;
+    const em = this.add.particles(0, 0, tr.tex, {
+      speedX: { min: -140, max: -60 }, speedY: tr.rise ? { min: -60, max: -10 } : { min: -25, max: 25 },
+      lifespan: 650, frequency: 45, quantity: 1,
+      scale: { start: tr.tex === 'glow' ? 0.12 : tr.tex === 'grain' ? 1.4 : 0.6, end: 0 }, alpha: { start: 0.95, end: 0 },
+      tint: tr.tints, blendMode: tr.add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL,
+    }).setDepth(48);
+    em.startFollow(this.player.root, -22, -92);
+  }
 
   // ---------------- autopilot (testing / attract mode) ----------------
   autopilot() {
@@ -1449,11 +1605,16 @@ export class RunScene extends Phaser.Scene {
     }
     const ahead = this.world.ents.filter(e => e.x > this.px - 10 && e.x < this.px + 260);
     const st = this.st;
+    // flip routes: flip before a hole that only exists in this time; never flip while running on floor borrowed from it
+    const borrowed = this.world.gaps.some(g => g.mask !== 'both' && g.mask !== st && this.px > g.x0 - 50 && this.px < g.x1 + 12);
+    const holeHere = this.world.gaps.find(g => g.mask !== 'both' && g.mask === st && g.x0 - this.px < 130 && g.x1 > this.px + 20);
+    if (holeHere && !borrowed && this.flipCd <= 0) this.tryFlip();
+    const tf = () => { if (!borrowed && !holeHere) this.tryFlip(); };
     const hasAhead = (k: string, m?: TimeState) => ahead.some(e => e.kind === k && (!m || e.mask === m) && e.x - this.px < 220);
-    if ((hasAhead('sandwall') && st === 'sand') || (this.world.gaps.some(g => g.x0 - this.px < 120 && g.x0 > this.px && g.x1 - g.x0 > 300) && st === 'sand' && this.world.ents.some(e => e.kind === 'lily' && e.x > this.px && e.x < this.px + 500))) { if (this.tide > 20) this.tryFlip(); }
+    if ((hasAhead('sandwall') && st === 'sand') || (this.world.gaps.some(g => g.x0 - this.px < 120 && g.x0 > this.px && g.x1 - g.x0 > 300) && st === 'sand' && this.world.ents.some(e => e.kind === 'lily' && e.x > this.px && e.x < this.px + 500))) { if (this.tide > 20) tf(); }
     if (st === 'water' && (this.tide < 25 || (hasAhead('sluice') && !ahead.find(e => e.kind === 'sluice')?.data.open))) {
       const blocked = ahead.some(e => e.kind === 'sandwall' && e.x - this.px < 260) || this.world.gaps.some(g => g.x0 < this.px + 200 && g.x1 > this.px - 20 && g.x1 - g.x0 > 300);
-      if (!blocked) this.tryFlip();
+      if (!blocked) tf();
     }
     const jumpables = ['gear', 'crate', 'wave', 'debris'];
     const lowAhead = ahead.some(e => jumpables.includes(e.kind) && maskHas(e.mask, st) && e.x - this.px < 110 && e.x - this.px > 20);
@@ -1462,7 +1623,7 @@ export class RunScene extends Phaser.Scene {
     if ((lowAhead || gapAhead) && p.onGround) { this.jumpHeld = true; this.doJump(); this.time.delayedCall(140, () => { this.jumpHeld = false; }); }
     else if (reed && p.onGround) this.slidePress();
     if (this.glass < 35 && this.charges > 0) this.tryChime();
-    if (st === 'sand' && this.glass < 55 && this.tide > 80 && !ahead.some(e => e.mask === 'water' && e.isHazard)) this.tryFlip();
+    if (st === 'sand' && this.glass < 55 && this.tide > 80 && !ahead.some(e => e.mask === 'water' && e.isHazard)) tf();
   }
 }
 
