@@ -100,10 +100,10 @@ def k_parts():
     global K_PARTS
     if K_PARTS: return K_PARTS
     p = {}
-    p['near_arm'] = k_arm(K.COAT, K.COAT_SH)
-    p['far_arm'] = k_arm(K.COAT_SH, "#24423B", patch=False)
-    p['near_leg'] = k_leg(K.TROUS, K.TROUS_SH, K.WRAP, K.LEATH)
-    p['far_leg'] = k_leg(K.TROUS_SH, "#6E5636", K.WRAP_SH, K.LEATH_SH)
+    p['near_arm'] = tuple(widen(x, 202) for x in k_arm(K.COAT, K.COAT_SH))
+    p['far_arm'] = tuple(widen(x, 202) for x in k_arm(K.COAT_SH, "#24423B", patch=False))
+    p['near_leg'] = tuple(widen(x, 199) for x in k_leg(K.TROUS, K.TROUS_SH, K.WRAP, K.LEATH))
+    p['far_leg'] = tuple(widen(x, 199) for x in k_leg(K.TROUS_SH, "#6E5636", K.WRAP_SH, K.LEATH_SH))
     p['staff'] = K.diapason(272, 30, 828, grip=(458, 512))
     p['skirt'] = (P("M166,466 L240,466 L256,596 C226,604 180,604 146,596 Z", fill=K.COAT, sw=2.4)
                   + S("M222,470 L240,470 L256,596 C246,599 236,601 226,602 Z", K.COAT_SH, 0.5)
@@ -123,7 +123,7 @@ def k_parts():
     p['torso'] = "".join(t); p['satchel'] = "".join(sat)
     # the Glass lantern on the belt (front hip)
     p['glass'] = G(K.the_glass(248, 468, 0.42), "")
-    p['head'] = G(K.head_side(), 'transform="translate(204 331) scale(1.08) translate(-204 -326)"')
+    p['head'] = G(K.head_side(), f'transform="translate(204 331) scale({HEAD_K}) translate(-204 -326)"')
     roll = [P("M180,326 C194,314 224,316 236,330 C242,342 236,354 224,358 C208,362 190,358 182,352 C172,344 172,334 180,326 Z", fill=K.SCARF, sw=2.5),
             S("M224,358 C236,354 242,342 236,330 C242,346 236,356 222,360 Z", K.SCARF_SH, 0.6),
             L("M184,334 C200,344 222,344 234,336", 1.3, op=0.6)]
@@ -133,6 +133,12 @@ def k_parts():
     return p
 
 # second strap across the chest for the slung Diapason
+SLING = (176, 410, -38, 0.92, 0.6)   # anchor x, y, angle, scale x, scale y
+LIMB_W = 1.22    # in-game limbs a little chunkier than the sheet so they read at phone size
+HEAD_K = 1.2     # and a slightly bigger head
+def widen(svg_, axis_x, k=None):
+    k = k or LIMB_W
+    return f'<g transform="translate({axis_x} 0) scale({k} 1) translate({-axis_x} 0)">{svg_}</g>'
 STRAP_K = P("M174,352 L184,346 L240,452 L231,458 Z", fill=K.LEATH_SH, sw=1.8) + C(206, 400, 4, fill=K.BRASS, sw=1.3)
 
 K_RIG = dict(waist=(203, 466), lean_pivot=(203, 560), neck=(204, 333), n_sh=(200, 356), f_sh=(200, 360), elbow=(202, 426),
@@ -160,8 +166,9 @@ def kairo_svg(ps, view):
     fl = leg(ps['fTh'], ps['fKn'], ps['fFt'], r['far_off'])
     # staff: slung across the back while running; in the far hand for idle and the Chime strike
     if ps.get('carry', 'back') == 'back':
-        bx, by = ap(torso, 158, 360)
-        staff = mul(mul(mul(T(bx, by), R(ps['lean'] - 3)), ((0.74, 0, 0, 0.74, 0, 0))), T(-272, -429))
+        # slung diagonally across the back: fork head over the back shoulder, foot behind the hip
+        bx, by = ap(torso, SLING[0], SLING[1])
+        staff = mul(mul(mul(T(bx, by), R(ps['lean'] + SLING[2])), ((SLING[3], 0, 0, SLING[4], 0, 0))), T(-272, -429))
     else:
         hx, hy = ap(f_lo, *r['grip'])
         staff = mul(mul(T(hx, hy), R(ps['staff'])), T(-r['staff_grip'][0], -r['staff_grip'][1]))
@@ -226,9 +233,9 @@ def s_parts():
     global S_PARTS
     if S_PARTS: return S_PARTS
     p = {}
-    p['near_arm'] = s_arm(); p['far_arm'] = s_arm()
-    p['near_leg'] = s_leg(SB.CREAM, SB.CREAM_SH, SB.LEATH)
-    p['far_leg'] = s_leg(SB.CREAM_SH, "#A8946C", SB.LEATH_SH)
+    p['near_arm'] = tuple(widen(x, 211) for x in s_arm()); p['far_arm'] = tuple(widen(x, 211) for x in s_arm())
+    p['near_leg'] = tuple(widen(x, 212, 1.12) for x in s_leg(SB.CREAM, SB.CREAM_SH, SB.LEATH))
+    p['far_leg'] = tuple(widen(x, 212, 1.12) for x in s_leg(SB.CREAM_SH, "#A8946C", SB.LEATH_SH))
     p['board'] = SB.board(290, sx=0.55)
     p['board_back'] = SB.board(290, sx=0.95)
     p['torso'] = "".join([
@@ -239,7 +246,7 @@ def s_parts():
         P("M240,388 L250,388 L250,394 L240,394 Z", fill=SB.BRASS, sw=1.2),
         P("M190,458 L246,458 L248,484 L188,484 Z", fill=SB.GOLD, sw=2.2),
         P("M184,460 C192,456 204,458 206,470 C208,482 196,488 184,484 C176,480 176,466 184,460 Z", fill=SB.GOLD, sw=2.1)])
-    p['head'] = G(SB.head_side(), 'transform="translate(218 337) scale(1.08) translate(-218 -326)"')
+    p['head'] = G(SB.head_side(), f'transform="translate(218 337) scale({HEAD_K}) translate(-218 -326)"')
     p['roll'] = "".join([P("M196,320 C210,310 238,312 248,324 C254,336 248,348 236,352 C220,356 204,352 196,346 C188,338 188,328 196,320 Z", fill=SB.VEIL, sw=2.4),
                          S("M236,352 C248,348 254,336 248,324 C254,340 248,350 234,354 Z", SB.VEIL_SH, 0.7),
                          L("M200,330 C214,340 236,340 246,332", 1.3, op=0.55)])
@@ -266,8 +273,9 @@ def sable_svg(ps, view):
         base = mul(root, T(*off)); a = mul(base, R(th, *r['hip'])); b = mul(a, R(kn, *r['knee'])); c = mul(b, R(ft, *r['ankle'])); return a, b, c
     nl = leg(ps['nTh'], ps['nKn'], ps['nFt'], (0, 0)); fl = leg(ps['fTh'], ps['fKn'], ps['fFt'], r['far_off'])
     if ps.get('carry', 'back') == 'back':
-        bx, by = ap(torso, 178, 366)
-        board = mul(mul(mul(T(bx, by), R(ps['lean'] - 4)), ((0.8, 0, 0, 0.8, 0, 0))), T(-290, -504))
+        # slung diagonally like Kairo's Diapason: nose over the back shoulder, gem tail behind the hip
+        bx, by = ap(torso, 196, 430)
+        board = mul(mul(mul(T(bx, by), R(ps['lean'] - 34)), ((0.8, 0, 0, 0.7, 0, 0))), T(-290, -504))
     else:
         hx, hy = ap(f_lo, *r['grip'])
         board = mul(mul(T(hx, hy), R(ps['staff'] - 8)), T(-r['board_grip'][0], -r['board_grip'][1]))
