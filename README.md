@@ -25,6 +25,8 @@ to set the Great Dial of Orrerra ticking again.
 
 ---
 
+> **Rework under way.** This build is the design prototype. The plan for the production version (Unity, painted art, Spine animation, reworked story) is in [docs/rework](docs/rework/README.md).
+
 ## Install on Android
 
 1. On your phone, open **[Hourfall.apk](https://github.com/mayazad/hourfall/releases/latest/download/Hourfall.apk)**.
