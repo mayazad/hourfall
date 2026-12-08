@@ -9,11 +9,9 @@ import { button, panel, topBar, fadeTo, paperOverlay, TXT } from '../ui/ui';
 import { moonsToday, IRI, VELL, IRI_FX, VELL_FX } from '../systems/moons';
 import { AudioFX } from '../audio/music';
 
+/** Every Ward that has been built is open from the start; waking its Warden is the goal, not the key. */
 export function wardUnlocked(id: WardId): boolean {
-  if (id === 'chimewind') return true;
-  if (id === 'marsh') return S().wards.chimewind.woken;
-  if (id === 'drylow') return S().wards.marsh.woken;
-  return false;
+  return id === 'chimewind' || id === 'marsh' || id === 'drylow';
 }
 
 export class WorldMapScene extends Phaser.Scene {

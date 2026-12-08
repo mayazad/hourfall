@@ -10,14 +10,24 @@ import { S, save, wardStones, totalMarks } from '../systems/save';
 import { button, panel, topBar, fadeTo, paperOverlay, TXT } from '../ui/ui';
 import { AudioFX } from '../audio/music';
 
-export function questAvailable(q: QuestDef): { ok: boolean; why?: string } {
+/**
+ * Quests 1–11 are always playable; the path only suggests an order (each one builds on what the one before
+ * teaches). The Wake, the Ward's finale, still needs enough Hour-Stones.
+ */
+export function questAvailable(q: QuestDef): { ok: boolean; why?: string; after?: number } {
   const ws = S().wards[q.ward];
   const done = (n: number) => !!ws.quests[`${q.ward}_${String(n).padStart(2, '0')}`]?.done;
+  if (q.n === 12) { const st = wardStones(q.ward), req = WAKE_STONES[q.ward]; if (st < req) return { ok: false, why: `The Wake needs ${req} Hour-Stones (you have ${st}). Earn them from quests, Mastery Marks and deeper Hours in the Long Day.` }; }
   if (q.n === 1) return { ok: true };
   const need = q.n === 9 || q.n === 10 ? 8 : q.n === 11 ? 10 : q.n === 12 ? 10 : q.n - 1;
-  if (!done(need)) return { ok: false, why: `Finish quest ${need} first` };
-  if (q.n === 12) { const st = wardStones(q.ward), req = WAKE_STONES[q.ward]; if (st < req) return { ok: false, why: `The Wake needs ${req} Hour-Stones (you have ${st}). Try the Mastery quest or reach deeper Hours in the Long Day.` }; }
-  return { ok: true };
+  return done(need) ? { ok: true } : { ok: true, after: need };
+}
+
+/** The quest the path points at next: the first one not yet finished. */
+function suggestedQuest(ward: WardId): number {
+  const ws = S().wards[ward];
+  for (const q of questsFor(ward)) if (!ws.quests[q.id]?.done && questAvailable(q).ok) return q.n;
+  return 0;
 }
 
 export class WardMapScene extends Phaser.Scene {
@@ -80,12 +90,10 @@ export class WardMapScene extends Phaser.Scene {
     ui.add(this.add.text(bx + bw - 18, 78, `${stones}/12 · ${['Dry', 'Water trickles', 'Life returns', 'Folk return', 'Mended'][tier]}`, TXT.hand(22, CSS.ink)).setOrigin(1, 0.5));
     // Long Day + Wander (right column, clear of the path)
     const ws = S().wards[this.ward];
-    const endlessOpen = this.ward !== 'chimewind' || !!ws.quests['chimewind_03']?.done;
     const eb = button(this, W - 170 - P, H - 118, 'The Long Day', () => fadeTo(this, 'Run', { mode: 'endless', ward: this.ward }), { w: 280, h: 62, color: 0xe8b85a });
     const wb = button(this, W - 170 - P, H - 50, 'Wander', () => fadeTo(this, 'Run', { mode: 'wander', ward: this.ward }), { w: 280, h: 50, size: 22, color: 0xc8e8e0 });
-    eb.setEnabled(endlessOpen); wb.setEnabled(endlessOpen);
     ui.add([eb, wb]);
-    ui.add(this.add.text(W - 170, H - 166, endlessOpen ? `Best: Hour ${ws.bestHour || 0} · ${ws.bestScore.toLocaleString()} pts` : 'Opens after quest 3', { fontFamily: HAND, fontSize: '22px', color: CSS.ink, fontStyle: 'bold', stroke: CSS.parchment, strokeThickness: 4 }).setOrigin(0.5));
+    ui.add(this.add.text(W - 170 - P, H - 166, `Best: Hour ${ws.bestHour || 0} · ${ws.bestScore.toLocaleString()} pts`, { fontFamily: HAND, fontSize: '22px', color: CSS.ink, fontStyle: 'bold', stroke: CSS.parchment, strokeThickness: 4 }).setOrigin(0.5));
     // character chip
     this.charChip(ui);
     this.cameras.main.fadeIn(300, 42, 42, 58);
@@ -109,7 +117,7 @@ export class WardMapScene extends Phaser.Scene {
     if (q.n === 12) c.add(this.add.text(0, 18, 'Wake', { fontFamily: HAND, fontSize: '18px', color: CSS.ink, fontStyle: 'bold' }).setOrigin(0.5));
     if (!av.ok) c.add(this.add.image(r * 0.7, -r * 0.7, 'lock').setScale(0.42));
     for (let i = 0; i < 3; i++) c.add(this.add.image(-24 + i * 24, r + 14, prog?.marks[i] ? 'markOn' : 'markOff').setScale(0.62));
-    if (av.ok && !done) {
+    if (av.ok && !done && q.n === suggestedQuest(this.ward)) {
       const ring = this.add.circle(x, y, r + 8).setStrokeStyle(4, 0xffffff, 0.9).setDepth(19);
       this.tweens.add({ targets: ring, scale: 1.25, alpha: 0, repeat: -1, duration: 1100 });
     }
@@ -135,9 +143,10 @@ export class WardMapScene extends Phaser.Scene {
       c.add(this.add.text(W / 2 - 222, 292 + i * 44, `${['Complete', 'Craft', 'Mastery'][i]}: ${m}`, TXT.body(21)).setOrigin(0, 0.5));
     });
     const rewards: string[] = [];
-    if (!prog?.done) { rewards.push(`+${q.timesand} Timesand`); if (q.stones && !(q.goal.kind === 'wake' && (q.goal as any).practice)) rewards.push(`+${q.stones} Hour-Stone${q.stones > 1 ? 's' : ''}`); if (q.unlockChar) rewards.push(`${charById(q.unlockChar).name} joins`); if (q.goal.kind === 'wake' && !(q.goal as any).practice) rewards.push('Warden Rides, a Relic, a Tuning, the next Ward'); }
+    if (!prog?.done) { rewards.push(`+${q.timesand} Timesand`); if (q.stones && !(q.goal.kind === 'wake' && (q.goal as any).practice)) rewards.push(`+${q.stones} Hour-Stone${q.stones > 1 ? 's' : ''}`); if (q.unlockChar) rewards.push(`${charById(q.unlockChar).name} joins`); if (q.goal.kind === 'wake' && !(q.goal as any).practice) rewards.push('Warden Rides, a Relic, a Tuning'); }
     c.add(this.add.text(W / 2, 440, rewards.length ? `Rewards: ${rewards.join(' · ')}` : 'Completed — replay for missing Marks', { ...TXT.hand(26, CSS.ink), align: 'center', wordWrap: { width: 640 } }).setOrigin(0.5));
     if (!av.ok) c.add(this.add.text(W / 2, 490, av.why!, { ...TXT.body(18, '#7A3A1E'), align: 'center', wordWrap: { width: 620 } }).setOrigin(0.5));
+    else if (av.after && !prog?.done) c.add(this.add.text(W / 2, 490, `Best after quest ${av.after}, but you can play it now`, { ...TXT.body(18, CSS.muted), align: 'center' }).setOrigin(0.5));
     const play = button(this, W / 2 - 120, 548, prog?.done ? 'Replay' : 'Play', () => { S().lastWard = this.ward; save(); fadeTo(this, 'Run', { mode: 'quest', ward: this.ward, quest: q.id }); }, { w: 220, color: 0x3fd6c9 });
     play.setEnabled(av.ok);
     c.add(play);
