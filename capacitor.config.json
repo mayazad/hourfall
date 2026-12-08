@@ -1,0 +1,7 @@
+{
+  "appId": "com.hourfall.game",
+  "appName": "Hourfall",
+  "webDir": "dist",
+  "backgroundColor": "#1D1B2B",
+  "android": { "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false }
+}
