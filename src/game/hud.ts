@@ -1,6 +1,6 @@
 // In-run HUD: Glass (top centre), Resonance + multiplier, Hour clock, score, Tide vial, Chime ring, buttons.
 import Phaser from 'phaser';
-import { W, H, CSS, FONT, HAND, PAL } from '../config';
+import { W, H, CSS, FONT, HAND, PAL, safePad } from '../config';
 
 export interface HudState {
   glass: number; glassMax: number; tide: number; tideMax: number; res: number; mult: number; harmony: boolean;
@@ -17,17 +17,19 @@ export class Hud {
   scoreT: Phaser.GameObjects.Text; multT: Phaser.GameObjects.Text; clockT: Phaser.GameObjects.Text; goalT: Phaser.GameObjects.Text;
   flipBtn: Phaser.GameObjects.Image; chimeBtn: Phaser.GameObjects.Image; pauseBtn: Phaser.GameObjects.Image;
   container: Phaser.GameObjects.Container;
+  pad = 0;   // side margin for camera cutouts
   constructor(scene: Phaser.Scene, onFlip: () => void, onChime: () => void, onPause: () => void) {
     this.scene = scene;
+    const P = this.pad = safePad();
     this.container = scene.add.container(0, 0).setDepth(200).setScrollFactor(0);
     this.g = scene.add.graphics();
-    this.scoreT = scene.add.text(W - 110, 26, '0', { fontFamily: FONT, fontSize: '30px', color: CSS.parchment, fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 5 }).setOrigin(1, 0);
+    this.scoreT = scene.add.text(W - 110 - P, 26, '0', { fontFamily: FONT, fontSize: '30px', color: CSS.parchment, fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 5 }).setOrigin(1, 0);
     this.multT = scene.add.text(W / 2 + 134, 60, '×1', { fontFamily: HAND, fontSize: '30px', color: CSS.gold, fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 5 }).setOrigin(0, 0.5);
-    this.clockT = scene.add.text(96, 40, 'Day I · Hour 1', { fontFamily: HAND, fontSize: '28px', color: CSS.parchment, fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 5 }).setOrigin(0, 0.5);
-    this.goalT = scene.add.text(96, 74, '', { fontFamily: FONT, fontSize: '18px', color: CSS.parchment, stroke: CSS.ink, strokeThickness: 4 }).setOrigin(0, 0.5);
-    this.flipBtn = scene.add.image(W - 104, H - 108, 'icoFlip').setScale(1.25).setInteractive();
-    this.chimeBtn = scene.add.image(W - 240, H - 80, 'icoChime').setScale(0.95).setInteractive();
-    this.pauseBtn = scene.add.image(W - 46, 46, 'icoPause').setScale(0.9).setInteractive();
+    this.clockT = scene.add.text(96 + P, 40, 'Day I · Hour 1', { fontFamily: HAND, fontSize: '28px', color: CSS.parchment, fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 5 }).setOrigin(0, 0.5);
+    this.goalT = scene.add.text(96 + P, 74, '', { fontFamily: FONT, fontSize: '18px', color: CSS.parchment, stroke: CSS.ink, strokeThickness: 4 }).setOrigin(0, 0.5);
+    this.flipBtn = scene.add.image(W - 104 - P, H - 108, 'icoFlip').setScale(1.25).setInteractive();
+    this.chimeBtn = scene.add.image(W - 240 - P, H - 80, 'icoChime').setScale(0.95).setInteractive();
+    this.pauseBtn = scene.add.image(W - 46 - P, 46, 'icoPause').setScale(0.9).setInteractive();
     this.flipBtn.on('pointerdown', (p: Phaser.Input.Pointer) => { p.event?.stopPropagation?.(); onFlip(); this.flipBtn.setScale(1.15); });
     this.flipBtn.on('pointerup', () => this.flipBtn.setScale(1.25)); this.flipBtn.on('pointerout', () => this.flipBtn.setScale(1.25));
     this.chimeBtn.on('pointerdown', () => { onChime(); this.chimeBtn.setScale(0.86); });
@@ -62,7 +64,7 @@ export class Hud {
     for (const t of [25, 50]) g.fillStyle(PAL.parchment, 0.9).fillRect(gx - 98 + 1.96 * t, ry - 5, 2, 10);
     this.multT.setText(s.harmony ? 'HARMONY ×3' : `×${s.mult % 1 ? s.mult.toFixed(1) : s.mult}`).setColor(s.harmony ? '#FFFFFF' : CSS.gold);
     // Hour clock (top-left)
-    const cx = 52, cy = 52, cr = 34;
+    const cx = 52 + this.pad, cy = 52, cr = 34;
     g.fillStyle(0xefe4c8, 1).fillCircle(cx, cy, cr); g.lineStyle(3, PAL.ink, 1).strokeCircle(cx, cy, cr);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 - Math.PI / 2;

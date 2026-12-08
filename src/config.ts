@@ -1,6 +1,25 @@
 // Tuning values from the GDD v0.2 (§6.4, §6.5, §7.3, §7.8). Starting values for playtesting.
-export const W = 1280;
 export const H = 720;
+/** The game is always 720 units tall; the width follows the screen's shape (16:9 up to ~21:9) so wide phones get more view, not black bars. */
+export function idealWidth(): number {
+  const a = typeof window === 'undefined' ? 16 / 9 : window.innerWidth / Math.max(1, window.innerHeight);
+  return Math.round((H * Math.min(2.4, Math.max(16 / 9, a))) / 2) * 2;
+}
+export const W = idealWidth();
+
+/** Extra side margin (game units) that keeps HUD buttons clear of a camera cutout or curved screen edge. */
+export function safePad(): number {
+  if (typeof document === 'undefined') return 0;
+  const forced = /[?&]safe=(\d+)/.exec(location.search);   // debug: ?safe=40 pretends there is a cutout
+  if (forced) return +forced[1];
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const css = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
+  probe.remove();
+  return Math.min(90, Math.round(css * (W / Math.max(1, window.innerWidth))));
+}
 export const GROUND_Y = 600;          // baseline ground line (screen/world y)
 export const PLAYER_X = 368;          // player x in pre-zoom screen space (≈300 px on screen at the run camera's zoom)
 export const PX_PER_M = 40;           // 1 metre = 40 px

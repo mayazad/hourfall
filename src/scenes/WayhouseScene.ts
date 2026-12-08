@@ -1,6 +1,6 @@
 // The Wayhouse hub: Hearth (characters + Dial), Pocket Orrery, Shell Rack & Almanac, Workbench, Settings.
 import Phaser from 'phaser';
-import { W, H, CSS, FONT, HAND, PAL } from '../config';
+import { W, H, CSS, FONT, HAND, PAL, safePad } from '../config';
 import { CHARS, NODE_COST, MASTERY_XP, charById } from '../data/chars';
 import { WARDS, PLAYABLE, wardById } from '../data/wards';
 import { S, save, wardStones, totalMarks, resetSave } from '../systems/save';
@@ -27,7 +27,7 @@ export class WayhouseScene extends Phaser.Scene {
     this.add.image(140, 600, 'wayhouse').setScale(0.9).setAlpha(0.35);
     paperOverlay(this, 50);
     this.bar = topBar(this, S().timesand, S().cogs, totalMarks());
-    button(this, 80, 40, '‹ Map', () => fadeTo(this, 'WorldMap'), { w: 130, h: 48, size: 22, color: 0xe9ddc0 }).setDepth(600);
+    button(this, 80 + safePad(), 40, '‹ Map', () => fadeTo(this, 'WorldMap'), { w: 130, h: 48, size: 22, color: 0xe9ddc0 }).setDepth(600);
     this.draw();
     this.cameras.main.fadeIn(300, 42, 42, 58);
   }

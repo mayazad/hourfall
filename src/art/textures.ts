@@ -4,7 +4,7 @@ import type { Tex } from './objects';
 import { objectArt } from './objects';
 import { rigArt } from './chars';
 import { skyArt, wardLayer, LAYER_H, LW, type LayerName } from './wardArt';
-import { wardenArt, worldMap, wardMap, wayhouseArt, type WardMapData } from './maps';
+import { wardenArt, worldMap, wardMap, wayhouseArt, WMAP_W, type WardMapData } from './maps';
 import type { WardId } from '../data/wards';
 
 function load(scene: Phaser.Scene, key: string, t: Tex): Promise<void> {
@@ -59,9 +59,9 @@ export function wardenSet(): Record<string, Tex> { return wardenArt(); }
 export function worldMapSet(): Record<string, Tex> { return { worldmap: worldMap() }; }
 
 const wmCache: Record<string, WardMapData> = {};
-export function wardMapData(id: WardId, tier = 0): WardMapData {
-  const key = `${id}_${tier}`;
-  if (!wmCache[key]) wmCache[key] = wardMap(id, tier);
+export function wardMapData(id: WardId, tier = 0, mw = WMAP_W): WardMapData {
+  const key = `${id}_${tier}_${mw}`;
+  if (!wmCache[key]) wmCache[key] = wardMap(id, tier, mw);
   return wmCache[key]!;
 }
 

@@ -223,22 +223,25 @@ function mix(a: string, b: string, t: number): string {
  * A Ward's chapter map. `tier` (0–4 = Hour-Stones / 3) restores the land as the player mends it:
  * 1 water trickles back, 2 life returns, 3 people come home, 4 the Ward is mended and celebrating.
  */
-export function wardMap(id: WardId, tier = 0): WardMapData {
+export function wardMap(id: WardId, tier = 0, mw = WMAP_W): WardMapData {
+  // On screens wider than the chart, the land carries on to the sides and the route stays centred.
+  mw = Math.max(WMAP_W, Math.round(mw));
+  const dx = (mw - WMAP_W) / 2;
   const w = wardById(id);
   const p = w.sand, q = w.water;
   const rng = new RNG(hashStr('wm' + id));
   const heal = Math.min(1, tier / 4) * 0.35;   // gentle tint toward Water-Time colours
   const col = (k: keyof typeof p) => mix(p[k], q[k], heal);
-  let s = R(0, 0, WMAP_W, WMAP_H, mix(shade(p.skyBot, 0.35), shade(q.skyBot, 0.35), heal), null, 0);
+  let s = R(0, 0, mw, WMAP_H, mix(shade(p.skyBot, 0.35), shade(q.skyBot, 0.35), heal), null, 0);
   // sky dressing per Ward
-  if (id === 'chimewind') { for (let i = 0; i < 7; i++) s += L(`M${f(rng.range(0, 1600))},${f(rng.range(40, 170))} q60,-14 120,0 t120,0`, '#FFFFFF', 3, 0.55); }
-  if (id === 'marsh') { s += A.cloud(300, 90, 220, '#F2EEE0', 0.8) + A.cloud(1250, 70, 260, '#F2EEE0', 0.8); }
-  if (id === 'drylow') { for (let i = 0; i < 5; i++) s += L(`M0,${60 + i * 26} ${Array.from({ length: 18 }, (_, k) => `q50,${k % 2 ? 8 : -8} 100,0`).join(' ')}`, '#BFD8D8', 2, 0.5 - i * 0.07); }
-  if (tier >= 2) s += A.birds(1500, 120, 5, rng) + A.birds(420, 90, 3, rng);
+  if (id === 'chimewind') { for (let i = 0; i < 7; i++) s += L(`M${f(rng.range(0, mw - 200))},${f(rng.range(40, 170))} q60,-14 120,0 t120,0`, '#FFFFFF', 3, 0.55); }
+  if (id === 'marsh') { s += A.cloud(300 + dx, 90, 220, '#F2EEE0', 0.8) + A.cloud(1250 + dx, 70, 260, '#F2EEE0', 0.8); }
+  if (id === 'drylow') { for (let i = 0; i < 5; i++) s += L(`M0,${60 + i * 26} ${Array.from({ length: Math.ceil(mw / 100) }, (_, k) => `q50,${k % 2 ? 8 : -8} 100,0`).join(' ')}`, '#BFD8D8', 2, 0.5 - i * 0.07); }
+  if (tier >= 2) s += A.birds(1500 + dx, 120, 5, rng) + A.birds(420 + dx, 90, 3, rng);
   // rolling terrain bands (more contrast front to back)
   const bandY: number[] = [];
   for (let i = 0; i < 4; i++) {
-    const pts = ridge(WMAP_W, 220 + i * 210, 90, rng, [2, 3, 5], 24);
+    const pts = ridge(mw, 220 + i * 210, 90, rng, [2, 3, 5], 24);
     bandY.push(220 + i * 210);
     const base = shade(i % 2 ? col('mid') : col('ground'), -0.06 * i - (id === 'drylow' ? 0.05 : 0));
     const y0 = 220 + i * 210;
@@ -250,13 +253,13 @@ export function wardMap(id: WardId, tier = 0): WardMapData {
   for (let i = 0; i < 4; i++) {
     const y0 = 220 + i * 210;
     for (let k = 0; k < 26; k++) {
-      const x = rng.range(0, WMAP_W), y = y0 + rng.range(40, 170);
+      const x = rng.range(0, mw), y = y0 + rng.range(40, 170);
       s += L(`M${f(x)},${f(y)} l18,-10 M${f(x + 9)},${f(y + 6)} l18,-10 M${f(x + 18)},${f(y + 12)} l18,-10`, shade(p.ground, -0.35), 1.8, 0.5);
     }
   }
   // the Ward's own scenery scattered between the stops (kept off the path)
   const propAt: [number, number][] = [];
-  for (let i = 0; i < 110; i++) propAt.push([rng.range(30, WMAP_W - 30), rng.range(290, WMAP_H - 20)]);
+  for (let i = 0, n = Math.round(110 * mw / WMAP_W); i < n; i++) propAt.push([rng.range(30, mw - 30), rng.range(290, WMAP_H - 20)]);
   const propT = tn(shade(p.mid, -0.05), p.midHi, shade(p.mid, -0.3), p.accent);
   const props: string[] = [];
   propAt.forEach(([x, y], i) => {
@@ -269,8 +272,8 @@ export function wardMap(id: WardId, tier = 0): WardMapData {
     props.push(`<g data-x="${f(x)}" data-y="${f(y)}" transform="translate(${f(x)},${f(y)}) scale(${sc.toFixed(2)})">${o}</g>`);
   });
   // ward texture scattered over the land
-  for (let i = 0; i < 70; i++) {
-    const x = rng.range(20, WMAP_W - 20), y = rng.range(260, WMAP_H - 20);
+  for (let i = 0, n = Math.round(70 * mw / WMAP_W); i < n; i++) {
+    const x = rng.range(20, mw - 20), y = rng.range(260, WMAP_H - 20);
     if (id === 'chimewind') s += L(`M${f(x)},${f(y)} q14,-8 28,0 t28,0`, shade(p.ground, -0.25), 2, 0.45);
     else if (id === 'marsh') s += L(`M${f(x)},${f(y)} q-2,-12 0,-22 M${f(x + 5)},${f(y)} q3,-10 1,-16`, tier >= 2 ? '#4F8A5A' : '#7A6A4A', 1.6, 0.6);
     else { if (i % 3 === 0) s += P(`M${f(x)},${f(y - 8)} l3,6 7,1 -5,4 2,7 -7,-4 -7,4 2,-7 -5,-4 7,-1 Z`, '#E8A88A', INK, 1, 0.7); else s += El(x, y, 6, 3.5, '#E8DCC4', INK, 1, 0.6); }
@@ -283,7 +286,7 @@ export function wardMap(id: WardId, tier = 0): WardMapData {
     const dir = row % 2 === 0 ? 1 : -1;
     const x = dir > 0 ? 200 + c * 340 : 1560 - c * 340;
     const yy = 230 + row * 290 + Math.sin(i * 1.7) * 40;
-    pts.push([x + rng.range(-30, 30), yy]); dirs.push(dir);
+    pts.push([x + dx + rng.range(-30, 30), yy]); dirs.push(dir);
   }
   let d = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) {
@@ -303,7 +306,7 @@ export function wardMap(id: WardId, tier = 0): WardMapData {
   // tier 1+: Glasswater trickles back along the low ground
   if (tier >= 1) {
     for (const by of [bandY[1] + 150, bandY[3] + 120]) {
-      const rv = `M-20,${by} ${Array.from({ length: 9 }, (_, k) => `q100,${k % 2 ? 30 : -30} 210,0`).join(' ')}`;
+      const rv = `M-20,${by} ${Array.from({ length: Math.ceil((mw + 40) / 210) }, (_, k) => `q100,${k % 2 ? 30 : -30} 210,0`).join(' ')}`;
       s += P(rv, 'none', q.ground, tier >= 3 ? 22 : 12, 0.85) + P(rv, 'none', shade(q.ground, 0.4), tier >= 3 ? 8 : 4, 0.9);
     }
   }
@@ -348,7 +351,7 @@ export function wardMap(id: WardId, tier = 0): WardMapData {
   const nodes = pts.slice(1) as [number, number][];
   // labels sit a little further ahead than the landmark, just below the path
   const landmarks = pts.map(([x, y], i) => ({ x: x + 150 * dirs[i], y: y + 22, label: LANDMARKS[id][i] }));
-  return { tex: { w: WMAP_W, h: WMAP_H, svg: doc(WMAP_W, WMAP_H, s) }, nodes, landmarks, start: pts[0] };
+  return { tex: { w: mw, h: WMAP_H, svg: doc(mw, WMAP_H, s) }, nodes, landmarks, start: pts[0] };
 }
 
 // ---------------- Wardens (facing right) ----------------

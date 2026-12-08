@@ -1,6 +1,6 @@
 // The world map of Orrerra: seven Wards around the Great Dial; the Wayhouse walks between them.
 import Phaser from 'phaser';
-import { W, H, CSS, FONT, HAND, PAL } from '../config';
+import { W, H, CSS, FONT, HAND, PAL, safePad } from '../config';
 import { ensure, worldMapSet } from '../art/textures';
 import { MAP_W, MAP_H } from '../art/maps';
 import { WARDS, type WardId, type Ward } from '../data/wards';
@@ -55,21 +55,22 @@ export class WorldMapScene extends Phaser.Scene {
     // UI (drawn by a second, fixed camera so it never zooms with the map)
     topBar(this, S().timesand, S().cogs, totalMarks());
     const ui = this.add.container(0, 0).setScrollFactor(0).setDepth(500);
+    const P = safePad();
     const pill = this.add.graphics();
-    pill.fillStyle(PAL.parchment, 0.92).fillRoundedRect(W - 262, 14, 248, 84, 18).lineStyle(2, PAL.ink, 0.8).strokeRoundedRect(W - 262, 14, 248, 84, 18);
+    pill.fillStyle(PAL.parchment, 0.92).fillRoundedRect(W - 262 - P, 14, 248, 84, 18).lineStyle(2, PAL.ink, 0.8).strokeRoundedRect(W - 262 - P, 14, 248, 84, 18);
     ui.add(pill);
-    ui.add(button(this, 130, H - 50, 'Wayhouse', () => fadeTo(this, 'Wayhouse'), { w: 210, h: 58 }));
-    ui.add(button(this, W - 150, H - 50, 'Daily Alignment', () => this.dailyPanel(), { w: 260, h: 58, color: 0xc8c0e8 }));
-    ui.add(button(this, 70, 40, '‹ Title', () => fadeTo(this, 'Title'), { w: 120, h: 46, size: 20, color: 0xe9ddc0 }));
+    ui.add(button(this, 130 + P, H - 50, 'Wayhouse', () => fadeTo(this, 'Wayhouse'), { w: 210, h: 58 }));
+    ui.add(button(this, W - 150 - P, H - 50, 'Daily Alignment', () => this.dailyPanel(), { w: 260, h: 58, color: 0xc8c0e8 }));
+    ui.add(button(this, 70 + P, 40, '‹ Title', () => fadeTo(this, 'Title'), { w: 120, h: 46, size: 20, color: 0xe9ddc0 }));
     const m = moonsToday();
-    ui.add(this.add.image(W - 170, 42, 'iri').setScale(0.42));
-    ui.add(this.add.image(W - 110, 44, 'vell').setScale(0.5));
-    ui.add(this.add.text(W - 138, 80, `${IRI[m.iri]} Iri · ${VELL[m.vell]} Vell${m.grand ? ' · GRAND' : ''}`, { fontFamily: HAND, fontSize: '21px', color: CSS.ink, fontStyle: 'bold' }).setOrigin(0.5));
+    ui.add(this.add.image(W - 170 - P, 42, 'iri').setScale(0.42));
+    ui.add(this.add.image(W - 110 - P, 44, 'vell').setScale(0.5));
+    ui.add(this.add.text(W - 138 - P, 80, `${IRI[m.iri]} Iri · ${VELL[m.vell]} Vell${m.grand ? ' · GRAND' : ''}`, { fontFamily: HAND, fontSize: '21px', color: CSS.ink, fontStyle: 'bold' }).setOrigin(0.5));
     const hint = this.add.text(W / 2, H - 22, 'Drag to explore · pinch or scroll to zoom · tap a Ward', { fontFamily: HAND, fontSize: '24px', color: CSS.ink, fontStyle: 'bold', backgroundColor: '#EFE4C8CC', padding: { x: 12, y: 2 } }).setOrigin(0.5);
     ui.add(hint); this.tweens.add({ targets: hint, alpha: 0, delay: 6000, duration: 800 });
-    ui.add(button(this, W - 46, 330, '+', () => cam.zoomTo(Phaser.Math.Clamp(cam.zoom * 1.3, this.minZoom, this.maxZoom), 250), { w: 56, h: 56, size: 30, color: 0xe9ddc0 }));
-    ui.add(button(this, W - 46, 396, '−', () => cam.zoomTo(Phaser.Math.Clamp(cam.zoom / 1.3, this.minZoom, this.maxZoom), 250), { w: 56, h: 56, size: 30, color: 0xe9ddc0 }));
-    ui.add(button(this, W - 46, 462, '◎', () => { cam.zoomTo(this.minZoom, 400); cam.pan(MAP_W / 2, MAP_H / 2, 400); }, { w: 56, h: 56, size: 26, color: 0xe9ddc0 }));
+    ui.add(button(this, W - 46 - P, 330, '+', () => cam.zoomTo(Phaser.Math.Clamp(cam.zoom * 1.3, this.minZoom, this.maxZoom), 250), { w: 56, h: 56, size: 30, color: 0xe9ddc0 }));
+    ui.add(button(this, W - 46 - P, 396, '−', () => cam.zoomTo(Phaser.Math.Clamp(cam.zoom / 1.3, this.minZoom, this.maxZoom), 250), { w: 56, h: 56, size: 30, color: 0xe9ddc0 }));
+    ui.add(button(this, W - 46 - P, 462, '◎', () => { cam.zoomTo(this.minZoom, 400); cam.pan(MAP_W / 2, MAP_H / 2, 400); }, { w: 56, h: 56, size: 26, color: 0xe9ddc0 }));
     this.uiCam = this.cameras.add(0, 0, W, H).setName('ui');
     const uiObjs = this.children.list.filter(o => !worldObjs.includes(o));
     cam.ignore(uiObjs); this.uiCam.ignore(worldObjs);

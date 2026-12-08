@@ -1,6 +1,6 @@
 // Title screen + the wordless prologue ("Silence").
 import Phaser from 'phaser';
-import { W, H, GROUND_Y, CSS, FONT, HAND } from '../config';
+import { W, H, GROUND_Y, CSS, FONT, HAND, safePad } from '../config';
 import { ensure, wardSet } from '../art/textures';
 import { LAYER_H } from '../art/wardArt';
 import { wardById } from '../data/wards';
@@ -44,7 +44,7 @@ export class TitleScene extends Phaser.Scene {
     const tag = this.add.text(W / 2 + 150, 252, 'Run the sand. Turn the glass.', { fontFamily: HAND, fontSize: '40px', color: CSS.parchment, fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 7 }).setOrigin(0.5).setDepth(160);
     const tap = this.add.text(W / 2 + 150, 330, S().prologueSeen ? 'Tap to continue' : 'Tap to begin', { fontFamily: FONT, fontSize: '34px', color: '#FFF4DC', fontStyle: 'bold', stroke: CSS.ink, strokeThickness: 8 }).setOrigin(0.5).setDepth(160);
     this.tweens.add({ targets: tap, alpha: 0.35, yoyo: true, repeat: -1, duration: 900 });
-    this.add.text(W - 16, H - 12, 'v0.6 · early access build', { fontFamily: FONT, fontSize: '14px', color: CSS.parchment }).setOrigin(1, 1).setDepth(160).setAlpha(0.6);
+    this.add.text(W - 16 - safePad(), H - 12, 'v0.6 · early access build', { fontFamily: FONT, fontSize: '14px', color: CSS.parchment }).setOrigin(1, 1).setDepth(160).setAlpha(0.6);
     this.cameras.main.fadeIn(500, 42, 42, 58);
     this.input.once('pointerup', () => {
       if (this.started) return;

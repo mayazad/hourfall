@@ -46,17 +46,34 @@ export function astrolabe(x: number, y: number, r: number, t: Tone): string {
 }
 
 export function hourglassMonument(x: number, base: number, h: number, t: Tone, sandCol: string): string {
-  const w = h * 0.42;
-  const top = base - h;
-  let s = '';
-  s += R(x - w * 0.62, top, w * 1.24, h * 0.07, t.hi, INK, 2.2, 3);
-  s += R(x - w * 0.62, base - h * 0.07, w * 1.24, h * 0.07, t.hi, INK, 2.2, 3);
-  const g = `M${f(x - w * 0.5)},${f(top + h * 0.07)} Q${f(x - w * 0.5)},${f(top + h * 0.38)} ${f(x - w * 0.06)},${f(top + h * 0.5)} Q${f(x - w * 0.5)},${f(top + h * 0.62)} ${f(x - w * 0.5)},${f(base - h * 0.07)} L${f(x + w * 0.5)},${f(base - h * 0.07)} Q${f(x + w * 0.5)},${f(top + h * 0.62)} ${f(x + w * 0.06)},${f(top + h * 0.5)} Q${f(x + w * 0.5)},${f(top + h * 0.38)} ${f(x + w * 0.5)},${f(top + h * 0.07)} Z`;
-  s += P(g, 'rgba(240,250,248,0.35)', INK, 2.2);
-  s += P(`M${f(x - w * 0.46)},${f(base - h * 0.08)} Q${f(x)},${f(base - h * 0.3)} ${f(x + w * 0.46)},${f(base - h * 0.08)} Z`, sandCol, null);
-  s += L(`M${f(x)},${f(top + h * 0.5)} L${f(x)},${f(base - h * 0.22)}`, sandCol, 2.5);
-  for (const dx of [-0.58, 0.58]) s += L(`M${f(x + w * dx)},${f(top + h * 0.07)} L${f(x + w * dx)},${f(base - h * 0.07)}`, INK, 3.4);
-  for (const dx of [-0.58, 0.58]) s += L(`M${f(x + w * dx)},${f(top + h * 0.07)} L${f(x + w * dx)},${f(base - h * 0.07)}`, t.fill, 2);
+  // A great standing sandglass: carved caps, two sturdy turned posts, tinted glass with a highlight, sand pouring through.
+  const w = h * 0.42, top = base - h, capH = Math.max(4, h * 0.075), post = Math.max(2.5, h * 0.045);
+  const sw = Math.max(1.4, h * 0.008);
+  const id = `hg${Math.round(x)}_${Math.round(h)}`;
+  const gTop = top + capH, gBot = base - capH, mid = top + h * 0.5;
+  let s = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="0.35" stop-color="#DFF4F0" stop-opacity="0.32"/><stop offset="1" stop-color="#9FC8C4" stop-opacity="0.45"/></linearGradient>`;
+  const glass = `M${f(x - w * 0.46)},${f(gTop)} Q${f(x - w * 0.48)},${f(top + h * 0.36)} ${f(x - w * 0.07)},${f(mid)} Q${f(x - w * 0.48)},${f(top + h * 0.64)} ${f(x - w * 0.46)},${f(gBot)} L${f(x + w * 0.46)},${f(gBot)} Q${f(x + w * 0.48)},${f(top + h * 0.64)} ${f(x + w * 0.07)},${f(mid)} Q${f(x + w * 0.48)},${f(top + h * 0.36)} ${f(x + w * 0.46)},${f(gTop)} Z`;
+  s += P(glass, `url(#${id})`, null);
+  // sand: what is left in the top bulb, the stream, and the heap below
+  s += P(`M${f(x - w * 0.3)},${f(top + h * 0.33)} Q${f(x)},${f(top + h * 0.37)} ${f(x + w * 0.3)},${f(top + h * 0.33)} Q${f(x + w * 0.2)},${f(top + h * 0.44)} ${f(x + w * 0.05)},${f(mid - h * 0.01)} L${f(x - w * 0.05)},${f(mid - h * 0.01)} Q${f(x - w * 0.2)},${f(top + h * 0.44)} ${f(x - w * 0.3)},${f(top + h * 0.33)} Z`, sandCol, null);
+  s += L(`M${f(x)},${f(mid)} L${f(x)},${f(gBot - h * 0.16)}`, sandCol, Math.max(1.5, h * 0.012));
+  s += P(`M${f(x - w * 0.44)},${f(gBot)} Q${f(x - w * 0.2)},${f(gBot - h * 0.06)} ${f(x)},${f(gBot - h * 0.17)} Q${f(x + w * 0.2)},${f(gBot - h * 0.06)} ${f(x + w * 0.44)},${f(gBot)} Z`, sandCol, null);
+  s += P(glass, 'none', INK, sw * 1.4);
+  s += P(`M${f(x - w * 0.36)},${f(gTop + h * 0.04)} Q${f(x - w * 0.36)},${f(top + h * 0.3)} ${f(x - w * 0.14)},${f(top + h * 0.42)}`, 'none', '#FFFFFF', Math.max(1.5, h * 0.014), 0.7);
+  // posts: thick turned wood/brass with a lit edge and a bead in the middle
+  for (const dx of [-0.6, 0.6]) {
+    const px = x + w * dx;
+    s += R(px - post / 2, gTop, post, gBot - gTop, t.fill, INK, sw);
+    s += L(`M${f(px - post * 0.18)},${f(gTop + 2)} L${f(px - post * 0.18)},${f(gBot - 2)}`, t.hi, Math.max(1, post * 0.28), 0.8);
+    s += El(px, mid, post * 0.9, post * 0.55, t.hi, INK, sw);
+  }
+  // caps with a moulding line and a small finial on top
+  for (const [cy, up] of [[top, true], [base - capH, false]] as [number, boolean][]) {
+    s += R(x - w * 0.72, cy, w * 1.44, capH, t.hi, INK, sw * 1.2, capH * 0.3);
+    s += L(`M${f(x - w * 0.68)},${f(cy + (up ? capH * 0.68 : capH * 0.32))} L${f(x + w * 0.68)},${f(cy + (up ? capH * 0.68 : capH * 0.32))}`, t.sh, Math.max(1, sw * 0.8), 0.8);
+  }
+  s += P(`M${f(x - w * 0.12)},${f(top)} Q${f(x)},${f(top - h * 0.07)} ${f(x + w * 0.12)},${f(top)} Z`, t.hi, INK, sw);
+  s += Ci(x, top - h * 0.075, Math.max(2, h * 0.018), t.fill, INK, sw);
   return s;
 }
 

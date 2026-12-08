@@ -3,5 +3,8 @@
   "appName": "Hourfall",
   "webDir": "dist",
   "backgroundColor": "#1D1B2B",
-  "android": { "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false }
+  "android": { "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false },
+  "plugins": {
+    "SystemBars": { "hidden": true, "style": "DARK", "insetsHandling": "disable" }
+  }
 }
