@@ -39,7 +39,12 @@ export class WardMapScene extends Phaser.Scene {
     const ox = (W - WMAP_W * k) / 2, oy = (H - WMAP_H * k) / 2;
     this.add.image(ox, oy, tkey).setOrigin(0).setScale(k);
     // landmark labels
-    data.landmarks.forEach((l, i) => { if (i > 0) this.add.text(ox + l.x * k, oy + l.y * k, l.label, { fontFamily: HAND, fontSize: '21px', color: CSS.ink, fontStyle: 'bold', stroke: CSS.parchment, strokeThickness: 4 }).setOrigin(0.5).setAlpha(0.9); });
+    data.landmarks.forEach((l, i) => {
+      if (i === 0) return;
+      const t = this.add.text(ox + l.x * k, oy + l.y * k, l.label, { fontFamily: HAND, fontSize: '21px', color: CSS.ink, fontStyle: 'bold', stroke: CSS.parchment, strokeThickness: 4 }).setOrigin(0.5).setAlpha(0.9);
+      const half = t.width / 2 + 10;   // keep edge labels on screen
+      t.x = Phaser.Math.Clamp(t.x, half, W - half);
+    });
     // the Wayhouse parked at the trailhead
     const sx = ox + data.start[0] * k, sy = oy + data.start[1] * k;
     const house = this.add.image(sx, sy + 8, 'wayhouse').setScale(0.42).setOrigin(0.5, 1).setDepth(18);
